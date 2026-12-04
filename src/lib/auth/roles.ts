@@ -24,16 +24,16 @@ export type NavItem = {
 
 export const NAV: NavItem[] = [
   { href: "/dashboard",   label: "Ringkasan",    group: "Utama",        roles: ALL_ROLES,       ready: true  },
-  { href: "/anggota",     label: "Anggota",      group: "Data",         roles: ALL_ROLES,       ready: false },
-  { href: "/saldo-awal",  label: "Saldo awal",   group: "Data",         roles: ADMIN_BENDAHARA, ready: false },
-  { href: "/simpanan",    label: "Simpanan",     group: "Transaksi",    roles: ALL_ROLES,       ready: false },
-  { href: "/bon",         label: "Bon",          group: "Transaksi",    roles: ALL_ROLES,       ready: false },
-  { href: "/pinjaman",    label: "Pinjaman",     group: "Transaksi",    roles: ALL_ROLES,       ready: false },
+  { href: "/anggota",     label: "Anggota",      group: "Data",         roles: ALL_ROLES,       ready: true  },
+  { href: "/saldo-awal",  label: "Saldo awal",   group: "Data",         roles: ADMIN_BENDAHARA, ready: true  },
+  { href: "/simpanan",    label: "Simpanan",     group: "Transaksi",    roles: ALL_ROLES,       ready: true  },
+  { href: "/bon",         label: "Bon",          group: "Transaksi",    roles: ALL_ROLES,       ready: true  },
+  { href: "/pinjaman",    label: "Pinjaman",     group: "Transaksi",    roles: ALL_ROLES,       ready: true  },
   { href: "/operasional", label: "Operasional",  group: "Transaksi",    roles: ALL_ROLES,       ready: false },
   { href: "/dana-sosial", label: "Dana sosial",  group: "Transaksi",    roles: ALL_ROLES,       ready: false },
   { href: "/laporan",     label: "Laporan",      group: "Laporan",      roles: ALL_ROLES,       ready: false },
   { href: "/tutup-buku",  label: "Tutup buku",   group: "Laporan",      roles: ADMIN_BENDAHARA, ready: false },
-  { href: "/pengaturan",  label: "Pengaturan",   group: "Administrasi", roles: ADMIN_BENDAHARA, ready: false },
+  { href: "/pengaturan",  label: "Pengaturan",   group: "Administrasi", roles: ADMIN_BENDAHARA, ready: true  },
   { href: "/pengguna",    label: "Pengguna",     group: "Administrasi", roles: ["super_admin"],  ready: true  },
 ];
 

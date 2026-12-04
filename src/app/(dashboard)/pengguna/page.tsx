@@ -16,7 +16,7 @@ export default async function PenggunaPage() {
   ]);
   const emailById = new Map((authList?.users ?? []).map((u) => [u.id, u.email ?? ""]));
 
-  const rows: UserRowData[] = (profiles ?? []).map((p) => ({
+  const rows: UserRowData[] = ((profiles ?? []) as { id: string; nama: string; role: string; is_active: boolean }[]).map((p) => ({
     id: p.id, nama: p.nama, role: p.role as Role, is_active: p.is_active,
     email: emailById.get(p.id) ?? "", isSelf: p.id === me.id,
   }));

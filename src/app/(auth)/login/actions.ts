@@ -17,14 +17,16 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error || !data.user) return { error: "Email atau kata sandi salah." };
 
-  const { data: profile } = await supabase
+  const { data: profile, error: profileError } = await supabase
     .from("profiles")
     .select("is_active")
     .eq("id", data.user.id)
     .maybeSingle();
-  if (!profile?.is_active) {
+  if (profileError || !profile || !profile.is_active) {
     await supabase.auth.signOut();
-    return { error: "Akun belum aktif. Hubungi Super Admin." };
+    if (profileError) return { error: `Gagal membaca profil: ${profileError.message}` };
+    if (!profile) return { error: "Akun belum punya profil. Jalankan SQL bootstrap_super_admin (insert ke tabel profiles)." };
+    return { error: "Akun dinonaktifkan. Hubungi Super Admin." };
   }
   redirect(next);
 }

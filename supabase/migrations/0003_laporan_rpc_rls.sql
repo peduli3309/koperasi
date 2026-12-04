@@ -544,7 +544,19 @@ create policy audit_sel on audit_log for select to authenticated using (is_super
 -- ---------------------------------------------------------------------
 -- GRANT
 -- ---------------------------------------------------------------------
+-- Hak tabel dasar dibuat eksplisit (tidak bergantung pada default privileges Supabase).
+-- Keamanan sebenarnya ada di RLS; grant ini hanya membuka pintu ke lapisan RLS.
+grant usage on schema public to anon, authenticated, service_role;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+alter default privileges in schema public grant select, insert, update, delete on tables to authenticated;
+alter default privileges in schema public grant usage, select on sequences to authenticated;
+
 revoke all on all tables in schema public from anon;
+revoke all on member_pins, public_check_attempts from authenticated;      -- hanya via fungsi security definer
+revoke insert, update, delete on audit_log, closing_snapshots, closing_member_snapshots, shu_payouts from authenticated;
 revoke update on fiscal_years from authenticated;
 grant update (bulan_libur) on fiscal_years to authenticated;
 revoke execute on all functions in schema public from public, anon;

@@ -24,9 +24,20 @@
 }
 
 @layer components {
-  .btn { @apply inline-flex items-center justify-center rounded-md px-3.5 py-2 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed; }
-  .btn-primary { @apply btn bg-brand text-white hover:bg-brand-dark; }
-  .btn-quiet { @apply btn border border-line bg-white text-ink hover:bg-paper; }
-  .input { @apply w-full rounded-md border border-line bg-white px-3 py-2 text-sm placeholder:text-muted/70; }
-  .label { @apply mb-1 block text-sm font-medium; }
+  /* Tailwind v4: kelas kustom tidak bisa di-@apply oleh kelas kustom lain, jadi setiap kelas ditulis penuh. */
+  .btn {
+    @apply inline-flex items-center justify-center rounded-md px-3.5 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center rounded-md bg-brand px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-quiet {
+    @apply inline-flex items-center justify-center rounded-md border border-line bg-white px-3.5 py-2 text-sm font-medium text-ink transition-colors hover:bg-paper disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .input {
+    @apply w-full rounded-md border border-line bg-white px-3 py-2 text-sm placeholder:text-muted/70;
+  }
+  .label {
+    @apply mb-1 block text-sm font-medium;
+  }
 }
