@@ -1,16 +1,16 @@
 import { requireProfile } from "@/lib/auth/session";
-import { canWriteTransactions } from "@/lib/auth/roles";
+import { MoneyInput } from "@/components/money-input";
 import { createClient } from "@/lib/supabase/server";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 import { PageHeader } from "@/components/page-header";
 import { ActionForm } from "@/components/action-form";
 import {
   addMigratedBon, addMigratedLoan, deleteMigratedBon, deleteMigratedLoan,
-  lockInitialSetup, saveInitialSetup, saveOpeningCapital,
+  lockInitialSetup, saveInitialSetup, saveOpeningCapital, unlockInitialSetup,
 } from "@/features/saldo-awal/actions";
 
 type Member = { id: string; nip: string; nama: string };
-type Setup = { tahun_mulai: number; kas_tunai_awal: number; dana_sosial_awal: number; is_locked: boolean; locked_at: string | null };
+type Setup = { tahun_mulai: number; kas_tunai_awal: number; dana_sosial_awal: number; hutang_shu_awal: number; hutang_pengurus_awal: number; selisih_awal: number; selisih_awal_catatan: string | null; is_locked: boolean; locked_at: string | null };
 type LoanRow = { id: string; nama: string; nip: string; sisa_bulan: number; angsuran_pokok: number; jasa_bulanan: number; sisa_pokok: number };
 type BonRow = { id: string; nama: string; nominal: number; tanggal_pinjam: string; tanggal_jatuh_tempo: string; biaya_jasa: number };
 
@@ -25,11 +25,12 @@ const Step = ({ n, title, children }: { n: number; title: string; children: Reac
 
 export default async function SaldoAwalPage() {
   const me = await requireProfile(["bendahara", "super_admin"]);
-  const writer = canWriteTransactions(me.role);
+  const writer = me.role === "bendahara" || me.role === "super_admin";
+  const isSA = me.role === "super_admin";
   const supabase = await createClient();
 
   const [setupRes, membersRes, settingsRes] = await Promise.all([
-    supabase.from("initial_setup").select("tahun_mulai,kas_tunai_awal,dana_sosial_awal,is_locked,locked_at").maybeSingle(),
+    supabase.from("initial_setup").select("tahun_mulai,kas_tunai_awal,dana_sosial_awal,hutang_shu_awal,hutang_pengurus_awal,selisih_awal,selisih_awal_catatan,is_locked,locked_at").maybeSingle(),
     supabase.from("members").select("id,nip,nama").eq("status", "aktif").order("nama"),
     supabase.from("app_settings").select("biaya_jasa_bon").maybeSingle(),
   ]);
@@ -50,10 +51,11 @@ export default async function SaldoAwalPage() {
   const bons = (bonRes.data ?? []) as BonRow[];
 
   const kas = Number(setup?.kas_tunai_awal ?? 0), sosial = Number(setup?.dana_sosial_awal ?? 0);
+  const hShu = Number(setup?.hutang_shu_awal ?? 0), hPeng = Number(setup?.hutang_pengurus_awal ?? 0), selAwal = Number(setup?.selisih_awal ?? 0);
   const sumModal = [...capByMember.values()].reduce((a, b) => a + b, 0);
   const sumLoans = loans.reduce((a, l) => a + Number(l.sisa_pokok), 0);
   const sumBons = bons.reduce((a, b) => a + Number(b.nominal), 0);
-  const aktiva = kas + sumBons + sumLoans, pasiva = sumModal + sosial, selisih = aktiva - pasiva;
+  const aktiva = kas + sumBons + sumLoans, pasiva = sumModal + sosial + hShu + hPeng + selAwal, selisih = aktiva - pasiva;
 
   const memberOptions = (
     <select name="member_id" required defaultValue="" className="input" aria-label="Anggota">
@@ -64,31 +66,38 @@ export default async function SaldoAwalPage() {
 
   return (
     <>
-      <PageHeader title="Saldo awal" description="Migrasi data dari pembukuan lama. Isi sekali, periksa neraca, lalu kunci permanen." />
+      <PageHeader title="Saldo awal" description="Migrasi data dari pembukuan lama. Isi, periksa neraca, lalu kunci. Bendahara dan Super Admin dapat mengisi; hanya Super Admin yang dapat membuka kunci." />
 
       {locked ? (
-        <p className="mb-8 border-l-2 border-ok bg-white px-4 py-3 text-sm">Data awal terkunci{setup?.locked_at && ` sejak ${formatTanggal(setup.locked_at)}`} dan tidak dapat diubah lagi.</p>
+        <p className="mb-8 border-l-2 border-ok bg-white px-4 py-3 text-sm">Data awal terkunci{setup?.locked_at && ` sejak ${formatTanggal(setup.locked_at)}`} dan tidak dapat diubah.</p>
       ) : !writer ? (
-        <p className="mb-8 border-l-2 border-amber bg-white px-4 py-3 text-sm">Hanya Bendahara yang dapat mengisi saldo awal. Anda melihat data dalam mode baca.</p>
+        <p className="mb-8 border-l-2 border-amber bg-white px-4 py-3 text-sm">Hanya Bendahara dan Super Admin yang dapat mengisi saldo awal. Anda melihat data dalam mode baca.</p>
       ) : members.length === 0 ? (
         <p className="mb-8 border-l-2 border-amber bg-white px-4 py-3 text-sm">Belum ada anggota aktif. Tambahkan anggota di menu Anggota sebelum mengisi saldo awal.</p>
       ) : null}
 
-      <Step n={1} title="Tahun mulai, kas, dan dana sosial">
+      <Step n={1} title="Tahun mulai, kas, dana sosial, dan hutang SHU">
         {editable ? (
           <ActionForm action={saveInitialSetup} submitLabel="Simpan">
             <div className="grid max-w-3xl gap-4 sm:grid-cols-3">
               <div><label className="label" htmlFor="tm">Tahun buku pertama di aplikasi</label><input id="tm" name="tahun_mulai" type="number" defaultValue={tahun} required className="input" /></div>
-              <div><label className="label" htmlFor="kas">Kas awal (Rp)</label><input id="kas" name="kas_tunai_awal" type="number" min={0} defaultValue={kas} required className="input" /></div>
-              <div><label className="label" htmlFor="ds">Saldo dana sosial (Rp)</label><input id="ds" name="dana_sosial_awal" type="number" min={0} defaultValue={sosial} required className="input" /></div>
+              <div><label className="label" htmlFor="kas">Kas + bank awal (Rp)</label><MoneyInput id="kas" name="kas_tunai_awal" defaultValue={kas} required /></div>
+              <div><label className="label" htmlFor="ds">Saldo dana sosial (Rp)</label><MoneyInput id="ds" name="dana_sosial_awal" defaultValue={sosial} required /></div>
+              <div><label className="label" htmlFor="hs">SHU anggota belum dibayar (Rp)</label><MoneyInput id="hs" name="hutang_shu_awal" defaultValue={hShu} /></div>
+              <div><label className="label" htmlFor="hp">Honor/dana pengurus belum dibayar (Rp)</label><MoneyInput id="hp" name="hutang_pengurus_awal" defaultValue={hPeng} /></div>
+              <div><label className="label" htmlFor="sa">Selisih saldo awal (Rp, boleh minus)</label><input id="sa" name="selisih_awal" type="number" defaultValue={selAwal} className="input" /></div>
+              <div className="sm:col-span-3"><label className="label" htmlFor="sc">Penjelasan selisih (wajib bila selisih tidak nol)</label><input id="sc" name="selisih_awal_catatan" defaultValue={setup?.selisih_awal_catatan ?? ""} className="input" /></div>
             </div>
-            <p className="mt-2 text-sm text-muted">Semua angka di langkah 2–4 adalah posisi per 31 Desember {tahun - 1}. Isi kas dengan hitungan kas fisik/bank yang sebenarnya (sudah termasuk dana sosial).</p>
+            <p className="mt-2 text-sm text-muted">Semua angka di langkah 2–4 adalah posisi per 31 Desember {tahun - 1}. Kas = hitungan kas tunai + saldo bank sebenarnya (sudah termasuk dana sosial dan SHU yang belum dibayar). SHU/honor tahun lalu yang baru dibayar setelah RAT dicatat sebagai hutang, bukan modal. Bila neraca masih berselisih setelah semua data diperiksa, catat sebagai <b>selisih saldo awal</b> beserta penjelasannya agar terlihat, bukan disembunyikan.</p>
           </ActionForm>
         ) : setup ? (
           <dl className="grid max-w-md grid-cols-[14rem_1fr] gap-y-1 text-sm">
             <dt className="text-muted">Tahun buku pertama</dt><dd>{setup.tahun_mulai}</dd>
             <dt className="text-muted">Kas awal</dt><dd>{formatRupiah(kas)}</dd>
             <dt className="text-muted">Dana sosial</dt><dd>{formatRupiah(sosial)}</dd>
+            <dt className="text-muted">SHU anggota belum dibayar</dt><dd>{formatRupiah(hShu)}</dd>
+            <dt className="text-muted">Dana pengurus belum dibayar</dt><dd>{formatRupiah(hPeng)}</dd>
+            <dt className="text-muted">Selisih saldo awal</dt><dd>{formatRupiah(selAwal)}{setup.selisih_awal_catatan && ` — ${setup.selisih_awal_catatan}`}</dd>
           </dl>
         ) : <p className="text-sm text-muted">Belum diisi.</p>}
       </Step>
@@ -105,7 +114,7 @@ export default async function SaldoAwalPage() {
                       <td className="py-1.5 pr-4">{m.nama}<span className="ml-2 text-muted">{m.nip}</span></td>
                       <td className="py-1.5 text-right">
                         {editable
-                          ? <input name={`modal_${m.id}`} type="number" min={0} defaultValue={capByMember.get(m.id) ?? ""} className="input w-44 text-right tabular-nums" aria-label={`Modal awal ${m.nama}`} />
+                          ? <MoneyInput name={`modal_${m.id}`} defaultValue={capByMember.get(m.id) ?? ""} className="input w-44 text-right tabular-nums" aria-label={`Modal awal ${m.nama}`} />
                           : <span className="tabular-nums">{formatRupiah(capByMember.get(m.id) ?? 0)}</span>}
                       </td>
                     </tr>
@@ -149,8 +158,8 @@ export default async function SaldoAwalPage() {
             <div className="grid gap-4 sm:grid-cols-4">
               <div className="sm:col-span-2"><label className="label">Anggota</label>{memberOptions}</div>
               <div><label className="label" htmlFor="sb">Sisa bulan</label><input id="sb" name="sisa_bulan" type="number" min={1} max={120} required className="input" /></div>
-              <div><label className="label" htmlFor="ap">Angsuran pokok/bulan</label><input id="ap" name="angsuran_pokok" type="number" min={1} required className="input" /></div>
-              <div><label className="label" htmlFor="jb">Jasa/bulan</label><input id="jb" name="jasa_bulanan" type="number" min={0} required className="input" /></div>
+              <div><label className="label" htmlFor="ap">Angsuran pokok/bulan</label><MoneyInput id="ap" name="angsuran_pokok" required className="input" /></div>
+              <div><label className="label" htmlFor="jb">Jasa/bulan</label><MoneyInput id="jb" name="jasa_bulanan" required className="input" /></div>
             </div>
             <p className="mt-2 text-sm text-muted">Piutang = sisa bulan × angsuran pokok. Jasa dibekukan di nominal ini dan tidak terpengaruh skema jasa baru.</p>
           </ActionForm>
@@ -185,7 +194,7 @@ export default async function SaldoAwalPage() {
           <ActionForm action={addMigratedBon} submitLabel="Tambah bon" resetOnSuccess className="border border-line bg-white p-4">
             <div className="grid gap-4 sm:grid-cols-5">
               <div className="sm:col-span-2"><label className="label">Anggota</label>{memberOptions}</div>
-              <div><label className="label" htmlFor="bn">Nominal</label><input id="bn" name="nominal" type="number" min={1} required className="input" /></div>
+              <div><label className="label" htmlFor="bn">Nominal</label><MoneyInput id="bn" name="nominal" required className="input" /></div>
               <div><label className="label" htmlFor="bp">Tgl pinjam</label><input id="bp" name="tanggal_pinjam" type="date" required className="input" /></div>
               <div><label className="label" htmlFor="bt">Jatuh tempo</label><input id="bt" name="tanggal_jatuh_tempo" type="date" required className="input" /></div>
               <input type="hidden" name="biaya_jasa" value={jasaBonDefault} />
@@ -205,12 +214,14 @@ export default async function SaldoAwalPage() {
           <table className="text-sm"><caption className="mb-1 text-left font-medium">Pasiva</caption><tbody>
             <tr><td className="py-1 pr-6">Modal anggota</td><td className="text-right tabular-nums">{formatRupiah(sumModal)}</td></tr>
             <tr><td className="py-1 pr-6">Dana sosial</td><td className="text-right tabular-nums">{formatRupiah(sosial)}</td></tr>
-            <tr><td className="py-1 pr-6">&nbsp;</td><td /></tr>
+            <tr><td className="py-1 pr-6">Hutang SHU anggota</td><td className="text-right tabular-nums">{formatRupiah(hShu)}</td></tr>
+            <tr><td className="py-1 pr-6">Hutang dana pengurus</td><td className="text-right tabular-nums">{formatRupiah(hPeng)}</td></tr>
+            <tr><td className="py-1 pr-6">Selisih saldo awal</td><td className="text-right tabular-nums">{formatRupiah(selAwal)}</td></tr>
             <tr className="border-t-[3px] border-double border-ink font-medium"><td className="py-1 pr-6">Total</td><td className="text-right tabular-nums">{formatRupiah(pasiva)}</td></tr>
           </tbody></table>
         </div>
         <p className={`mt-4 text-sm ${selisih === 0 && setup ? "text-ok" : "text-danger"}`} role="status">
-          {!setup ? "Isi langkah 1–4 terlebih dahulu." : selisih === 0 ? "Neraca seimbang." : `Belum seimbang: Aktiva ${selisih > 0 ? "lebih besar" : "lebih kecil"} ${formatRupiah(Math.abs(selisih))} dari Pasiva. Periksa kas, modal, atau piutang.`}
+          {!setup ? "Isi langkah 1–4 terlebih dahulu." : selisih === 0 ? "Neraca seimbang." : `Belum seimbang: Aktiva ${selisih > 0 ? "lebih besar" : "lebih kecil"} ${formatRupiah(Math.abs(selisih))} dari Pasiva. Periksa kas, modal, piutang, dana sosial, atau hutang SHU.`}
         </p>
         {editable && setup && (
           <div className="mt-4 max-w-xl">
@@ -218,9 +229,19 @@ export default async function SaldoAwalPage() {
               action={lockInitialSetup}
               submitLabel="Kunci data awal"
               disabled={selisih !== 0}
-              confirmText="Kunci data awal? Setelah dikunci, data saldo awal TIDAK BISA diubah lagi. Pastikan semua angka sudah benar."
+              confirmText="Kunci data awal? Setelah dikunci, perubahan hanya bisa dilakukan Super Admin dengan alasan tertulis. Pastikan semua angka sudah benar."
             >
-              <p className="text-sm text-muted">Mengunci data awal, membuka tahun buku {setup.tahun_mulai}, dan mencatat saldo awal dana sosial. Tindakan ini permanen.</p>
+              <p className="text-sm text-muted">Mengunci data awal, membuka tahun buku {setup.tahun_mulai}, mencatat saldo awal dana sosial dan hutang SHU. Hanya Super Admin yang dapat membukanya kembali.</p>
+            </ActionForm>
+          </div>
+        )}
+        {locked && isSA && (
+          <div className="mt-6 max-w-xl border border-line bg-white p-4">
+            <p className="mb-2 font-medium">Buka kunci data awal (Super Admin)</p>
+            <ActionForm action={unlockInitialSetup} submitLabel="Buka kunci" variant="danger" confirmText="Buka kunci data awal untuk koreksi? Tindakan ini tercatat di audit log.">
+              <label className="label" htmlFor="ua">Alasan (wajib, min. 10 karakter)</label>
+              <input id="ua" name="alasan" required minLength={10} placeholder="mis. kas awal salah input, seharusnya sesuai rekening koran" className="input" />
+              <p className="mt-2 text-sm text-muted">Setelah dibuka, angka dapat dikoreksi lalu dikunci kembali. Tidak dapat dibuka bila sudah ada tahun buku yang ditutup.</p>
             </ActionForm>
           </div>
         )}

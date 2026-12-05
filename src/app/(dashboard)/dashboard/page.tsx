@@ -26,10 +26,12 @@ const H2 = ({ children, note }: { children: React.ReactNode; note?: string }) =>
 const QUICK: QuickAction[] = [
   { href: "/bon?baru=1", label: "Bon baru", hint: "catat pinjaman bon" },
   { href: "/bon", label: "Bayar bon", hint: "penuh atau cicil" },
-  { href: "/simpanan", label: "Potongan gaji", hint: "simpanan wajib bulanan" },
-  { href: "/pinjaman", label: "Angsuran", hint: "angsuran bulanan" },
+  { href: "/potongan-gaji", label: "Potongan gaji", hint: "wajib + angsuran bulanan" },
   { href: "/pinjaman/perbarui", label: "Perbarui pinjaman", hint: "tutup lama + baru" },
-  { href: "/anggota", label: "Anggota baru", hint: "tambah / tagihan setoran" },
+  { href: "/operasional#bank", label: "Catatan bank", hint: "bunga, admin, pajak" },
+  { href: "/operasional", label: "Pengeluaran", hint: "biaya operasional" },
+  { href: "/anggota", label: "Anggota baru", hint: "tambah + tagihan setoran" },
+  { href: "/laporan/rekonsiliasi", label: "Cek kas", hint: "cocokkan saldo" },
 ];
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ denied?: string }> }) {
@@ -77,6 +79,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             <tbody>
               <Row label="Kas dan bank" value={a.kas} />
               <Row label="Kas awal tahun" value={n.kas_awal} sub />
+              <Row label="Kas bebas (kas − dana sosial − hutang SHU)" value={n.kas_bebas} sub />
               <Row label="Piutang bon (sisa)" value={a.piutang_bon} />
               <Row label="Piutang pinjaman (sisa pokok)" value={a.piutang_pinjaman} />
               <Row label="Total aktiva" value={a.total} strong />
@@ -93,6 +96,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               <Row label="Hutang SHU belum dibayar" value={p.hutang_shu} />
               <Row label="Laba berjalan (belum dibagi)" value={p.laba_berjalan} />
               <Row label="Jasa bon (di luar SHU)" value={p.jasa_bon_belum_dibagi} />
+              {Number(p.selisih_saldo_awal) !== 0 && <Row label="Selisih saldo awal (belum teridentifikasi)" value={p.selisih_saldo_awal} />}
               <Row label="Total pasiva" value={p.total} strong />
             </tbody>
           </table>

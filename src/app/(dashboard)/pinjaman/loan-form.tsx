@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { MoneyInput } from "@/components/money-input";
 import { ActionForm } from "@/components/action-form";
 import { createClient } from "@/lib/supabase/client";
 import { createLoan } from "@/features/pinjaman/actions";
@@ -28,12 +29,12 @@ export function LoanForm({ members, tenorMaks, today }: { members: { id: string;
   }, [pokok, tenor, supabase]);
 
   return (
-    <ActionForm action={createLoan} submitLabel="Catat pinjaman" resetOnSuccess className="border border-line bg-white p-4">
+    <ActionForm action={createLoan} submitLabel="Catat pinjaman" resetOnSuccess onSuccess={() => { setPokok(""); setTenor(""); }} className="border border-line bg-white p-4">
       <div className="grid gap-4 sm:grid-cols-4">
         <div className="sm:col-span-2"><label className="label">Anggota</label>
           <select name="member_id" required defaultValue="" className="input" aria-label="Anggota"><option value="" disabled>Pilih anggota</option>
             {members.map((m) => <option key={m.id} value={m.id}>{m.nama} ({m.nip})</option>)}</select></div>
-        <div><label className="label" htmlFor="lp">Pokok (Rp)</label><input id="lp" name="pokok" type="number" min={1} required value={pokok} onChange={(e) => setPokok(e.target.value)} className="input" /></div>
+        <div><label className="label" htmlFor="lp">Pokok (Rp)</label><MoneyInput id="lp" name="pokok" required value={pokok} onValueChange={setPokok} /></div>
         <div><label className="label" htmlFor="lt">Tenor (maks {tenorMaks} bln)</label><input id="lt" name="tenor" type="number" min={1} max={tenorMaks} required value={tenor} onChange={(e) => setTenor(e.target.value)} className="input" /></div>
         <div><label className="label" htmlFor="lm">Tanggal mulai</label><input id="lm" name="tanggal_mulai" type="date" defaultValue={today} required className="input" /></div>
       </div>

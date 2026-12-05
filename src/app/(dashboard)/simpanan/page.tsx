@@ -1,4 +1,5 @@
 import { requireProfile } from "@/lib/auth/session";
+import { MoneyInput } from "@/components/money-input";
 import { canWriteTransactions } from "@/lib/auth/roles";
 import { createClient } from "@/lib/supabase/server";
 import { formatRupiah, formatTanggal, NAMA_BULAN, todayJakarta } from "@/lib/format";
@@ -88,7 +89,7 @@ export default async function SimpananPage({ searchParams }: { searchParams: Pro
                 <select id="tj" name="jenis" required defaultValue="" className="input"><option value="" disabled>Pilih</option>
                   {JENIS_MANUAL.map((j) => <option key={j} value={j}>{JENIS_LABEL[j]}</option>)}</select></div>
               <div><label className="label" htmlFor="tt">Tanggal</label><input id="tt" name="tanggal" type="date" defaultValue={today} required className="input" /></div>
-              <div><label className="label" htmlFor="tn">Nominal (Rp)</label><input id="tn" name="nominal" type="number" min={1} className="input" /></div>
+              <div><label className="label" htmlFor="tn">Nominal (Rp)</label><MoneyInput id="tn" name="nominal" className="input" /></div>
               <div className="sm:col-span-5"><label className="label" htmlFor="tc">Catatan (opsional)</label><input id="tc" name="catatan" className="input" /></div>
             </div>
           </ActionForm>

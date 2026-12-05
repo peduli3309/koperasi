@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { MoneyInput } from "@/components/money-input";
 import { ActionForm } from "@/components/action-form";
 import { createClient } from "@/lib/supabase/client";
 import { perbaruiPinjaman } from "@/features/pinjaman/actions";
@@ -50,7 +51,7 @@ export function RefinanceForm({ members, today, tenorMaks, initialMember }: {
   const kurang = calc !== null && Number(pokok) > 0 && diterima < 0;
 
   return (
-    <ActionForm action={perbaruiPinjaman} submitLabel="Perbarui pinjaman" disabled={!calc || !(Number(pokok) > 0) || !(Number(tenor) >= 1) || kurang || Number(calc?.jumlah_pinjaman_lama) + Number(calc?.bon_pokok) === 0}
+    <ActionForm action={perbaruiPinjaman} submitLabel="Perbarui pinjaman" onSuccess={() => { setPokok(""); setTenor(""); setManual(""); }} disabled={!calc || !(Number(pokok) > 0) || !(Number(tenor) >= 1) || kurang || Number(calc?.jumlah_pinjaman_lama) + Number(calc?.bon_pokok) === 0}
       confirmText={`Perbarui pinjaman? Pinjaman lama ditutup dan pinjaman baru ${formatRupiah(Number(pokok))} dicatat. Dana diterima anggota ${formatRupiah(diterima)}.`}>
       <div className="grid gap-4 sm:grid-cols-4">
         <div className="sm:col-span-2"><label className="label" htmlFor="rm">Anggota</label>
@@ -58,10 +59,10 @@ export function RefinanceForm({ members, today, tenorMaks, initialMember }: {
             <option value="" disabled>Pilih anggota</option>
             {members.map((m) => <option key={m.id} value={m.id}>{m.nama} ({m.nip})</option>)}
           </select></div>
-        <div><label className="label" htmlFor="rp">Pokok pinjaman baru (Rp)</label><input id="rp" name="pokok_baru" type="number" inputMode="numeric" min={1} required value={pokok} onChange={(e) => setPokok(e.target.value)} className="input" /></div>
+        <div><label className="label" htmlFor="rp">Pokok pinjaman baru (Rp)</label><MoneyInput id="rp" name="pokok_baru" required value={pokok} onValueChange={setPokok} /></div>
         <div><label className="label" htmlFor="rt">Tenor (maks {tenorMaks} bln)</label><input id="rt" name="tenor" type="number" inputMode="numeric" min={1} max={tenorMaks} required value={tenor} onChange={(e) => setTenor(e.target.value)} className="input" /></div>
         <div><label className="label" htmlFor="rd">Tanggal</label><input id="rd" name="tanggal" type="date" required value={tanggal} onChange={(e) => setTanggal(e.target.value)} className="input" /></div>
-        <div className="sm:col-span-2"><label className="label" htmlFor="rn">Pinalti manual (Rp, opsional)</label><input id="rn" name="pinalti_nominal" type="number" inputMode="numeric" min={0} value={manual} onChange={(e) => setManual(e.target.value)} placeholder="kosong = hitung otomatis sesuai Pengaturan" className="input" /></div>
+        <div className="sm:col-span-2"><label className="label" htmlFor="rn">Pinalti manual (Rp, opsional)</label><MoneyInput id="rn" name="pinalti_nominal" value={manual} onValueChange={setManual} placeholder="kosong = hitung otomatis sesuai Pengaturan" /></div>
       </div>
 
       <div className="mt-6 max-w-lg" aria-live="polite">

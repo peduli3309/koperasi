@@ -1,4 +1,5 @@
 import { requireProfile } from "@/lib/auth/session";
+import { MoneyInput } from "@/components/money-input";
 import { createClient } from "@/lib/supabase/server";
 import { formatBulan, formatRupiah, NAMA_BULAN } from "@/lib/format";
 import { PageHeader } from "@/components/page-header";
@@ -24,8 +25,10 @@ const Section = ({ n, title, note, children }: { n: number; title: string; note?
     <div className={note ? "" : "mt-3"}>{children}</div>
   </section>
 );
-const Field = ({ label, name, defaultValue, type = "text", step, min, required }: { label: string; name: string; defaultValue?: string | number | null; type?: string; step?: string; min?: number; required?: boolean }) => (
-  <div><label className="label" htmlFor={name}>{label}</label><input id={name} name={name} type={type} step={step} min={min} required={required} defaultValue={defaultValue ?? ""} className="input" /></div>
+const Field = ({ label, name, defaultValue, type = "text", step, min, required, money }: { label: string; name: string; defaultValue?: string | number | null; type?: string; step?: string; min?: number; required?: boolean; money?: boolean }) => (
+  <div><label className="label" htmlFor={name}>{label}</label>
+    {money ? <MoneyInput id={name} name={name} defaultValue={defaultValue} required={required} />
+      : <input id={name} name={name} type={type} step={step} min={min} required={required} defaultValue={defaultValue ?? ""} className="input" />}</div>
 );
 
 export default async function PengaturanPage() {
@@ -97,7 +100,7 @@ export default async function PengaturanPage() {
       <Section n={3} title="Simpanan" note="Simpanan pokok berlaku untuk anggota baru berikutnya. Tarif simpanan wajib baru tidak mengubah setoran bulan-bulan yang sudah tercatat.">
         <div className="grid max-w-4xl gap-8 md:grid-cols-2">
           <ActionForm action={saveSimpananPokok} submitLabel="Simpan" hideSubmit={ro}>
-            {fs(<Field label="Simpanan pokok (Rp)" name="simpanan_pokok_nominal" type="number" min={0} defaultValue={s.simpanan_pokok_nominal} required />)}
+            {fs(<Field label="Simpanan pokok (Rp)" name="simpanan_pokok_nominal" money defaultValue={s.simpanan_pokok_nominal} required />)}
           </ActionForm>
           <div>
             <p className="label">Simpanan wajib per bulan</p>
@@ -113,7 +116,7 @@ export default async function PengaturanPage() {
               <ActionForm action={addWajibRate} submitLabel="Tambah tarif baru" resetOnSuccess>
                 <div className="grid grid-cols-2 gap-3">
                   <div><label className="label" htmlFor="wm">Berlaku mulai bulan</label><input id="wm" name="berlaku_mulai" type="month" required className="input" /></div>
-                  <div><label className="label" htmlFor="wn">Nominal (Rp)</label><input id="wn" name="nominal" type="number" min={1} required className="input" /></div>
+                  <div><label className="label" htmlFor="wn">Nominal (Rp)</label><MoneyInput id="wn" name="nominal" required className="input" /></div>
                 </div>
               </ActionForm>
             )}
@@ -146,7 +149,7 @@ export default async function PengaturanPage() {
       <Section n={5} title="Bon (pinjaman jangka pendek)">
         <ActionForm action={saveBon} submitLabel="Simpan" hideSubmit={ro}>
           {fs(<div className="grid max-w-xl gap-4 sm:grid-cols-2">
-            <Field label="Biaya jasa bon, flat (Rp)" name="biaya_jasa_bon" type="number" min={0} defaultValue={s.biaya_jasa_bon} required />
+            <Field label="Biaya jasa bon, flat (Rp)" name="biaya_jasa_bon" money defaultValue={s.biaya_jasa_bon} required />
             <Field label="Jatuh tempo bawaan (hari)" name="bon_jatuh_tempo_hari" type="number" min={1} defaultValue={s.bon_jatuh_tempo_hari} required />
           </div>)}
         </ActionForm>
@@ -187,9 +190,9 @@ export default async function PengaturanPage() {
               <Field label="Dana jasa: berdasarkan partisipasi jasa (%)" name="jasa_pct_partisipasi" type="number" step="0.01" min={0} defaultValue={s.jasa_pct_partisipasi} required />
             </div>
             <div className="grid max-w-3xl gap-4 sm:grid-cols-3">
-              <Field label="Pembulatan SHU anggota ke bawah (Rp)" name="shu_pembulatan_kelipatan" type="number" min={1} defaultValue={s.shu_pembulatan_kelipatan} required />
-              <Field label="Pembulatan dana pengurus (Rp)" name="dana_pengurus_pembulatan" type="number" min={1} defaultValue={s.dana_pengurus_pembulatan} required />
-              <Field label="Upah bendahara per bulan (Rp)" name="upah_bendahara_bulanan" type="number" min={0} defaultValue={s.upah_bendahara_bulanan} required />
+              <Field label="Pembulatan SHU anggota ke bawah (Rp)" name="shu_pembulatan_kelipatan" money defaultValue={s.shu_pembulatan_kelipatan} required />
+              <Field label="Pembulatan dana pengurus (Rp)" name="dana_pengurus_pembulatan" money defaultValue={s.dana_pengurus_pembulatan} required />
+              <Field label="Upah bendahara per bulan (Rp)" name="upah_bendahara_bulanan" money defaultValue={s.upah_bendahara_bulanan} required />
             </div>
           </>)}
         </ActionForm>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { MoneyInput } from "@/components/money-input";
 import { ActionForm } from "@/components/action-form";
 import { createScheme } from "@/features/pengaturan/actions";
 
@@ -27,8 +28,8 @@ export function SchemeForm() {
         )}
         {mode === "kelipatan" && (
           <>
-            <div><label className="label" htmlFor="sk">Setiap kelipatan (Rp)</label><input id="sk" name="kelipatan_nominal" type="number" min="1" placeholder="1000000" className="input" /></div>
-            <div><label className="label" htmlFor="sj">Dikenakan jasa per bulan (Rp)</label><input id="sj" name="jasa_per_kelipatan" type="number" min="0" placeholder="10000" className="input" /></div>
+            <div><label className="label" htmlFor="sk">Setiap kelipatan (Rp)</label><MoneyInput id="sk" name="kelipatan_nominal" placeholder="1000000" className="input" /></div>
+            <div><label className="label" htmlFor="sj">Dikenakan jasa per bulan (Rp)</label><MoneyInput id="sj" name="jasa_per_kelipatan" placeholder="10000" className="input" /></div>
             <p className="text-sm text-muted sm:col-span-2">Sisa kurang dari satu kelipatan dibulatkan ke atas. Contoh: Rp2.500.000 dihitung 3 kelipatan.</p>
           </>
         )}

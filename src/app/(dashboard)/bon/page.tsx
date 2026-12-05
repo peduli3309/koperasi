@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { MoneyInput } from "@/components/money-input";
 import { requireProfile } from "@/lib/auth/session";
 import { canWriteTransactions } from "@/lib/auth/roles";
 import { createClient } from "@/lib/supabase/server";
@@ -62,7 +63,7 @@ export default async function BonPage({ searchParams }: { searchParams: Promise<
               <div className="sm:col-span-2"><label className="label">Anggota</label>
                 <select name="member_id" required defaultValue="" className="input" aria-label="Anggota"><option value="" disabled>Pilih anggota</option>
                   {members.map((m) => <option key={m.id} value={m.id}>{m.nama} ({m.nip})</option>)}</select></div>
-              <div><label className="label" htmlFor="bn">Nominal (Rp)</label><input id="bn" name="nominal" type="number" inputMode="numeric" min={1} required className="input" /></div>
+              <div><label className="label" htmlFor="bn">Nominal (Rp)</label><MoneyInput id="bn" name="nominal" required className="input" /></div>
               <div><label className="label" htmlFor="bp">Tanggal pinjam</label><input id="bp" name="tanggal_pinjam" type="date" defaultValue={today} required className="input" /></div>
               <div className="sm:col-span-2"><label className="label" htmlFor="bt">Jatuh tempo (kosong = {setRes.data?.bon_jatuh_tempo_hari ?? 30} hari)</label><input id="bt" name="tanggal_jatuh_tempo" type="date" className="input" /></div>
             </div>
@@ -106,8 +107,8 @@ export default async function BonPage({ searchParams }: { searchParams: Promise<
                                 <input type="hidden" name="bon_id" value={b.id} />
                                 <div className="grid grid-cols-2 gap-2">
                                   <div><label className="label" htmlFor={`bt${b.id}`}>Tanggal</label><input id={`bt${b.id}`} name="tanggal" type="date" defaultValue={today} required className="input" /></div>
-                                  <div><label className="label" htmlFor={`bk${b.id}`}>Pokok (Rp)</label><input id={`bk${b.id}`} name="pokok" type="number" inputMode="numeric" min={1} max={Number(b.sisa)} defaultValue={Number(b.sisa)} className="input" /></div>
-                                  <div className="col-span-2"><label className="label" htmlFor={`bj${b.id}`}>Jasa (Rp)</label><input id={`bj${b.id}`} name="jasa" type="number" inputMode="numeric" min={0} defaultValue={jasaDefault} className="input" /></div>
+                                  <div><label className="label" htmlFor={`bk${b.id}`}>Pokok (Rp)</label><MoneyInput id={`bk${b.id}`} name="pokok" defaultValue={Number(b.sisa)} className="input" /></div>
+                                  <div className="col-span-2"><label className="label" htmlFor={`bj${b.id}`}>Jasa (Rp)</label><MoneyInput id={`bj${b.id}`} name="jasa" defaultValue={jasaDefault} className="input" /></div>
                                 </div>
                                 <p className="mt-1 text-muted">Kurangi pokok untuk membayar sebagian (cicil).</p>
                               </ActionForm></details>

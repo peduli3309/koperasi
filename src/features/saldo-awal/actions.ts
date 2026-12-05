@@ -14,17 +14,28 @@ async function tahunMulai() {
 }
 
 export async function saveInitialSetup(fd: FormData): Promise<ActionResult> {
-  await requireProfile(["bendahara"]);
+  await requireProfile(["bendahara", "super_admin"]);
   const tahun = int(fd.get("tahun_mulai")), kas = int(fd.get("kas_tunai_awal")), sosial = int(fd.get("dana_sosial_awal"));
+  const hShu = int(fd.get("hutang_shu_awal")), hPeng = int(fd.get("hutang_pengurus_awal"));
+  const selisih = int(fd.get("selisih_awal")), catatan = str(fd.get("selisih_awal_catatan"));
   if (!(tahun >= 2000 && tahun <= 2100)) return fail("Tahun mulai tidak valid.");
-  if (!(kas >= 0) || !(sosial >= 0)) return fail("Kas dan dana sosial harus berupa angka 0 atau lebih.");
+  if (![kas, sosial, hShu, hPeng].every((v) => v >= 0)) return fail("Kas, dana sosial, dan hutang SHU harus berupa angka 0 atau lebih.");
+  const sel = Number.isNaN(selisih) ? 0 : selisih;
+  if (sel !== 0 && !catatan) return fail("Isi catatan penjelasan untuk selisih saldo awal.");
   const supabase = await createClient();
-  const { error } = await supabase.from("initial_setup").upsert({ id: 1, tahun_mulai: tahun, kas_tunai_awal: kas, dana_sosial_awal: sosial });
+  const { data: fy } = await supabase.from("fiscal_years").select("tahun").limit(1).maybeSingle();
+  const { data: cur } = await supabase.from("initial_setup").select("tahun_mulai").maybeSingle();
+  if (fy && cur && Number(cur.tahun_mulai) !== tahun) return fail("Tahun buku pertama tidak dapat diubah setelah tahun buku dibuka.");
+  const { error } = await supabase.from("initial_setup").upsert({
+    id: 1, tahun_mulai: tahun, kas_tunai_awal: kas, dana_sosial_awal: sosial,
+    hutang_shu_awal: Number.isNaN(hShu) ? 0 : hShu, hutang_pengurus_awal: Number.isNaN(hPeng) ? 0 : hPeng,
+    selisih_awal: sel, selisih_awal_catatan: sel === 0 ? null : catatan,
+  });
   return error ? dbFail(error) : done("Pengaturan awal disimpan.");
 }
 
 export async function saveOpeningCapital(fd: FormData): Promise<ActionResult> {
-  await requireProfile(["bendahara"]);
+  await requireProfile(["bendahara", "super_admin"]);
   const { supabase, tahun } = await tahunMulai();
   if (!tahun) return fail("Simpan pengaturan awal (langkah 1) terlebih dahulu.");
   const rows: { tahun: number; member_id: string; modal_awal: number; sumber: string }[] = [];
@@ -41,7 +52,7 @@ export async function saveOpeningCapital(fd: FormData): Promise<ActionResult> {
 }
 
 export async function addMigratedLoan(fd: FormData): Promise<ActionResult> {
-  await requireProfile(["bendahara"]);
+  await requireProfile(["bendahara", "super_admin"]);
   const { supabase, tahun } = await tahunMulai();
   if (!tahun) return fail("Simpan pengaturan awal (langkah 1) terlebih dahulu.");
   const member = str(fd.get("member_id")), sisaBulan = int(fd.get("sisa_bulan"));
@@ -57,14 +68,14 @@ export async function addMigratedLoan(fd: FormData): Promise<ActionResult> {
 }
 
 export async function deleteMigratedLoan(fd: FormData): Promise<ActionResult> {
-  await requireProfile(["bendahara"]);
+  await requireProfile(["bendahara", "super_admin"]);
   const supabase = await createClient();
   const { error } = await supabase.from("loans").delete().eq("id", str(fd.get("id"))).eq("sumber", "migrasi");
   return error ? dbFail(error) : done("Pinjaman dihapus.");
 }
 
 export async function addMigratedBon(fd: FormData): Promise<ActionResult> {
-  await requireProfile(["bendahara"]);
+  await requireProfile(["bendahara", "super_admin"]);
   const { supabase, tahun } = await tahunMulai();
   if (!tahun) return fail("Simpan pengaturan awal (langkah 1) terlebih dahulu.");
   const member = str(fd.get("member_id")), nominal = int(fd.get("nominal")), jasa = int(fd.get("biaya_jasa"));
@@ -79,15 +90,22 @@ export async function addMigratedBon(fd: FormData): Promise<ActionResult> {
 }
 
 export async function deleteMigratedBon(fd: FormData): Promise<ActionResult> {
-  await requireProfile(["bendahara"]);
+  await requireProfile(["bendahara", "super_admin"]);
   const supabase = await createClient();
   const { error } = await supabase.from("bons").delete().eq("id", str(fd.get("id"))).eq("is_migrasi", true);
   return error ? dbFail(error) : done("Bon dihapus.");
 }
 
 export async function lockInitialSetup(): Promise<ActionResult> {
-  await requireProfile(["bendahara"]);
+  await requireProfile(["bendahara", "super_admin"]);
   const supabase = await createClient();
   const { error } = await supabase.rpc("rpc_lock_initial_setup");
   return error ? fail(error.message) : done("Data awal dikunci. Tahun buku pertama telah dibuka.");
+}
+
+/** Hanya Super Admin: buka kunci data awal untuk koreksi (alasan wajib, tercatat di audit log). */
+export async function unlockInitialSetup(fd: FormData): Promise<ActionResult> {
+  await requireProfile(["super_admin"]);
+  const { error } = await (await createClient()).rpc("rpc_unlock_initial_setup", { p_alasan: str(fd.get("alasan")) });
+  return error ? fail(error.message) : done("Kunci data awal dibuka. Koreksi angka, lalu kunci kembali.");
 }

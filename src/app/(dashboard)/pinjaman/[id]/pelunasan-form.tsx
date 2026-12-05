@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { MoneyInput } from "@/components/money-input";
 import { ActionForm } from "@/components/action-form";
 import { pelunasanPinjaman } from "@/features/pinjaman/actions";
 import { formatRupiah } from "@/lib/format";
@@ -24,7 +25,7 @@ export function PelunasanForm({ loanId, sisaPokok, jasaBulanan, bulanTerbayar, t
       <div className="grid max-w-2xl gap-4 sm:grid-cols-3">
         <div><label className="label" htmlFor="pt">Tanggal pelunasan</label><input id="pt" name="tanggal" type="date" defaultValue={today} required className="input" /></div>
         <div><label className="label" htmlFor="pk">Pinalti ({satuan})</label><input id="pk" name="nilai" type="number" step="0.01" min={0} value={nilai} onChange={(e) => setNilai(e.target.value)} disabled={manual !== ""} className="input" /></div>
-        <div><label className="label" htmlFor="pn">Atau nominal manual (Rp)</label><input id="pn" name="pinalti_nominal" type="number" inputMode="numeric" min={0} value={manual} onChange={(e) => setManual(e.target.value)} placeholder={`kosong = pakai ${satuan}`} className="input" /></div>
+        <div><label className="label" htmlFor="pn">Atau nominal manual (Rp)</label><MoneyInput id="pn" name="pinalti_nominal" value={manual} onValueChange={setManual} placeholder={`kosong = pakai ${satuan}`} /></div>
       </div>
       <dl className="mt-4 grid max-w-md grid-cols-[1fr_auto] gap-y-1 text-sm">
         <dt>Sisa pokok</dt><dd className="text-right tabular-nums">{formatRupiah(sisaPokok)}</dd>

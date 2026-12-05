@@ -1,7 +1,7 @@
-# PROJECT_CONTEXT.md — Koperasi LPJ (diperbarui: akhir Bagian 5A)
+# PROJECT_CONTEXT.md — Koperasi LPJ (diperbarui: akhir Bagian 5C)
 
 ## Status
-Bagian 1–4 dan 5A selesai. Berikutnya: 5B (Operasional, Dana Sosial, Potongan gaji, Catatan bank, laporan: Buku Kas Harian, Rekonsiliasi, Neraca, Umur piutang, Kartu anggota), lalu 6 (Tutup Buku & PDF).
+Bagian 1–4, 5A, 5B, 5C selesai. Berikutnya: Bagian 6 (migration 0008 `fn_tutup_buku`: SHU, pecahan, hutang SHU, snapshot, modal awal tahun berikutnya; aksi Bayar SHU; PDF LPJ).
 Kode Bagian 1 belum dijalankan/di-typecheck di lingkungan penulis (tanpa akses npm) — jalankan `npm run typecheck` dulu.
 
 ## Cara menjalankan
@@ -117,3 +117,25 @@ Pendapatan lain & pengeluaran: `other_incomes`, `expenses`, `expense_categories`
 `/dashboard` (posisi saat ini + keseimbangan, pendapatan berjalan & per tahun, tindakan cepat Bendahara), `/pinjaman/perbarui`, `/bon` (bayar sebagian), `/anggota/[id]` (tagihan setoran), `/simpanan` (batch memuat anggota baru yang punya tagihan bulan itu), `/pengaturan` bagian 6 (dasar pinalti), halaman publik `/cek-saldo` diperkaya. Komponen: `components/quick-actions.tsx`.
 ### Temuan data 2024 untuk migrasi (cek sebelum Kunci Data Awal)
 Saldo akhir buku kas Rp135.223.381 vs kas neraca LPJ Rp166.511.713 (selisih Rp31.288.332); piutang Lampiran 1 mencampur pokok & pokok+jasa (perkiraan lebih besar ~Rp36,8 juta); pendapatan pelunasan di LPJ kurang Rp1.729.048 dibanding buku kas.
+
+
+---
+## Tambahan Bagian 5B (operasional, potongan gaji, laporan)
+**Jalankan `supabase/migrations/0006_operasional_laporan.sql`** (setelah 0005). `fn_tutup_buku` kini = migration **0007** (Bagian 6).
+### SQL baru
+- `payroll_batches` + kolom `batch_id` pada `capital_transactions` & `loan_payments`; `fn_potongan_loans`, `fn_potongan_rows` (sumber tunggal tagihan bulanan), `rpc_preview_potongan`, `rpc_potongan_gaji` (atomik; selisih vs jumlah diterima wajib dijelaskan), `rpc_batalkan_potongan`.
+- `rpc_catat_bank_bulanan` (+ `fn_ensure_category`), `rpc_buku_kas(tahun, bulan)` (uraian lengkap + `saldo_ledger_akhir` untuk cek integritas), `kas_reconciliations`, `rpc_saldo_kas(tanggal)`, `rpc_catat_rekonsiliasi`.
+### UI baru
+`/potongan-gaji`, `/operasional` (bank bulanan, pengeluaran, pendapatan lain, kategori), `/dana-sosial` (buku kas + santunan), `/laporan` (hub) dengan `buku-kas`, `rekonsiliasi`, `neraca`, `arus-kas`, `umur-piutang`, `kartu-anggota`. Komponen: `print-button`, `mobile-bar` (bilah bawah Bendahara di HP). NAV: + Potongan gaji; Operasional, Dana sosial, Laporan `ready:true`. Action: `features/operasional`, `features/potongan`, `features/laporan`.
+### Menyambung ke Bagian 6
+`fn_tutup_buku(tahun)` harus: hitung laba (pendapatan - pengeluaran; jasa bon di luar SHU dibagi rata ke anggota aktif), alokasi SHU (47,5/10/40/2,5), dana jasa 70% modal + 30% partisipasi jasa (hanya anggota aktif; jasa anggota keluar tetap pendapatan), pembulatan ke bawah (pecahan masuk modal), dana pengurus dibulatkan (sisa -> dana sosial `sisa_honor_pengurus`), isi `social_fund_entries` (`alokasi_shu`), buat `shu_payouts` (tanggal_dibayar NULL = hutang SHU), snapshot `closing_*`, set `app.closing='1'`, tutup `fiscal_years`, buka tahun berikutnya (`kas_awal` = kas akhir; `member_opening_capital` sumber 'tutup_buku' = modal akhir). Neraca tutup buku: Aktiva = Pasiva dengan Hutang SHU.
+
+
+---
+## Tambahan Bagian 5C (penyesuaian)
+**Jalankan `supabase/migrations/0007_penyesuaian.sql`** (setelah 0006). `fn_tutup_buku` = migration **0008**.
+- **Dana sosial**: tetap satu kas; dana sosial = dana terikat di Pasiva. Masuk (alokasi SHU, sisa honor) tanpa gerakan kas; keluar hanya lewat santunan (`social_fund_entries.penggunaan`). `createExpense` menolak kategori bernama santunan/sosial. Tampil **kas bebas** = kas - dana sosial - hutang SHU (`rpc_ringkasan.neraca.kas_bebas`).
+- **Saldo awal**: kolom baru `initial_setup.hutang_shu_awal`, `hutang_pengurus_awal`, `selisih_awal` (+`selisih_awal_catatan`). `rpc_lock_initial_setup` (Bendahara/Super Admin; boleh kunci ulang) mengecek Aktiva = Modal + Dana sosial + Hutang SHU + Hutang pengurus + Selisih; membuat `shu_payouts` hutang (tahun = tahun_mulai-1, tanggal_dibayar NULL). `rpc_unlock_initial_setup(alasan)` khusus Super Admin (alasan >= 10 karakter, diaudit, ditolak bila ada tahun ditutup / hutang SHU awal sudah dibayar). Super Admin juga boleh mengisi/mengoreksi data migrasi (RLS `*_w_sa`). Pasiva di `rpc_ringkasan` memuat `selisih_saldo_awal`.
+- **Potongan gaji**: `rpc_preview_potongan` kini mengembalikan SEMUA anggota aktif + `wajib_status` (tagih/sudah/belum_bergabung) + `angsuran_status`; UI menampilkan alasan bila wajib tidak muncul.
+- **MoneyInput** (`components/money-input.tsx`): pemisah ribuan saat mengetik; kirim angka polos lewat input tersembunyi. Dipakai di semua isian nominal. `ActionForm` punya `onSuccess` dan me-reset anak lewat key.
+- **Catat cepat**: `components/quick-entry.tsx` (dialog; tombol "+ Catat" di kanan bawah untuk Bendahara) + `features/quick/actions.ts` (`quickEntry` meneruskan ke aksi existing: bon baru/bayar bon, simpanan wajib/pokok/sukarela/tambahan/pengambilan, angsuran, pinjaman baru, pengeluaran, pendapatan, santunan). Data dimuat di `(dashboard)/layout.tsx` hanya untuk Bendahara.
