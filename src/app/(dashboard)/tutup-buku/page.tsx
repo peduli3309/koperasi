@@ -149,7 +149,7 @@ export default async function TutupBukuPage() {
         <H2>Tahun buku yang sudah ditutup</H2>
         {((snaps.data ?? []) as any[]).length === 0 ? <p className="text-sm text-muted">Belum ada.</p> : (
           <ul className="text-sm">{((snaps.data ?? []) as any[]).map((s) => (
-            <li key={s.tahun} className="flex justify-between border-b border-line py-2 max-w-xl"><Link href={`/tutup-buku/${s.tahun}`} className="font-medium underline underline-offset-4">Tahun {s.tahun}</Link><span className="tabular-nums">SHU {Rp(s.shu_bersih)} · kas akhir {Rp(s.kas_akhir)}</span></li>))}</ul>
+            <li key={s.tahun} className="flex flex-wrap items-center justify-between gap-2 border-b border-line py-2 max-w-2xl"><span><Link href={`/laporan/tutup-buku/${s.tahun}`} className="font-medium underline underline-offset-4">Tahun {s.tahun}</Link> <a href={`/api/lpj/${s.tahun}/pdf`} className="ml-3 underline underline-offset-4">Unduh PDF</a></span><span className="tabular-nums">SHU {Rp(s.shu_bersih)} · kas akhir {Rp(s.kas_akhir)}</span></li>))}</ul>
         )}
       </section>
     </>

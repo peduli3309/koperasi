@@ -1,6 +1,12 @@
-import { createServerClient } from "@supabase/ssr";
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { canAccess, isProtectedPath, type Role } from "@/lib/auth/roles";
+
+type CookieToSet = {
+  name: string;
+  value: string;
+  options?: CookieOptions;
+};
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -11,10 +17,12 @@ export async function updateSession(request: NextRequest) {
     {
       cookies: {
         getAll: () => request.cookies.getAll(),
-        setAll(list) {
+        setAll(list: CookieToSet[]) {
           list.forEach(({ name, value }) => request.cookies.set(name, value));
           response = NextResponse.next({ request });
-          list.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+          list.forEach(({ name, value, options }) =>
+            response.cookies.set(name, value, options),
+          );
         },
       },
     },
@@ -29,7 +37,11 @@ export async function updateSession(request: NextRequest) {
 
   let role: Role | null = null;
   if (user && needsProfile) {
-    const { data } = await supabase.from("profiles").select("role,is_active").eq("id", user.id).maybeSingle();
+    const { data } = await supabase
+      .from("profiles")
+      .select("role,is_active")
+      .eq("id", user.id)
+      .maybeSingle();
     role = data?.is_active ? (data.role as Role) : null;
   }
 
@@ -38,7 +50,9 @@ export async function updateSession(request: NextRequest) {
     url.pathname = path;
     url.search = new URLSearchParams(params).toString();
     const res = NextResponse.redirect(url);
-    response.cookies.getAll().forEach((c) => res.cookies.set(c));
+    response.cookies.getAll().forEach(({ name, value }) => {
+      res.cookies.set(name, value);
+    });
     return res;
   };
 

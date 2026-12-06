@@ -5,13 +5,12 @@ import { createClient } from "@/lib/supabase/server";
 import { formatRupiah, formatTanggal, NAMA_BULAN, todayJakarta } from "@/lib/format";
 import { PageHeader } from "@/components/page-header";
 import { ActionForm } from "@/components/action-form";
-import { createCapitalTx, deleteCapitalTx } from "@/features/simpanan/actions";
+import { createCapitalTx, deleteCapitalTx, processMemberExit } from "@/features/simpanan/actions";
 import { JENIS_LABEL, JENIS_MANUAL } from "@/features/simpanan/labels";
 import { WajibBatch, type WajibRow } from "./wajib-batch";
-import { MemberExitSection, type ExitCapitalDetail } from "./member-exit-section";
 
 type Member = { id: string; nip: string; nama: string; tanggal_bergabung: string };
-type Cap = { member_id: string; tahun?: number; nama: string; status: string; modal_awal: number; simpanan_pokok: number; simpanan_wajib: number; simpanan_sukarela: number; tambahan_modal: number; pengambilan_modal: number; modal_dikembalikan: number; modal_sebelum_shu: number };
+type Cap = { member_id: string; nama: string; status: string; modal_awal: number; simpanan_pokok: number; simpanan_wajib: number; simpanan_sukarela: number; tambahan_modal: number; pengambilan_modal: number; modal_dikembalikan: number; modal_sebelum_shu: number };
 type Tx = { id: string; jenis: string; tanggal: string; nominal: number; periode_bulan: number | null; catatan: string | null; members: { nama: string } | null };
 
 const Section = ({ n, title, note, children }: { n: number; title: string; note?: string; children: React.ReactNode }) => (
@@ -63,11 +62,6 @@ export default async function SimpananPage({ searchParams }: { searchParams: Pro
       {((mem.data ?? []) as Member[]).map((m) => <option key={m.id} value={m.id}>{m.nama} ({m.nip})</option>)}
     </select>
   );
-
-  const exitCapitals: ExitCapitalDetail[] = caps.map((c) => ({
-    ...c,
-    tahun: Number(c.tahun ?? tahun),
-  }));
 
   return (
     <>
@@ -150,11 +144,14 @@ export default async function SimpananPage({ searchParams }: { searchParams: Pro
 
       {writer && (
         <Section n={5} title="Anggota keluar" note="Seluruh modal (pokok, wajib, sukarela, tambahan) dikembalikan dan simpanan wajib dihitung sampai bulan keluar. Anggota tidak boleh memiliki pinjaman atau bon aktif, dan tidak ikut pembagian SHU tahun ini.">
-          <MemberExitSection
-            members={((mem.data ?? []) as Member[]).map((m) => ({ id: m.id, nip: m.nip, nama: m.nama }))}
-            capitals={exitCapitals}
-            defaultDate={today}
-          />
+          <ActionForm action={processMemberExit} submitLabel="Proses anggota keluar" variant="danger" resetOnSuccess
+            confirmText="Proses anggota keluar? Modal dikembalikan dan status anggota menjadi keluar. Tindakan ini tidak dapat dibatalkan.">
+            <div className="grid max-w-3xl gap-4 sm:grid-cols-3">
+              <div><label className="label">Anggota</label>{memberSelect}</div>
+              <div><label className="label" htmlFor="ek">Tanggal keluar</label><input id="ek" name="tanggal" type="date" defaultValue={today} required className="input" /></div>
+              <div><label className="label" htmlFor="ec">Catatan</label><input id="ec" name="catatan" className="input" /></div>
+            </div>
+          </ActionForm>
         </Section>
       )}
     </>

@@ -1,7 +1,7 @@
-# PROJECT_CONTEXT.md — Koperasi LPJ (diperbarui: akhir Bagian 6A)
+# PROJECT_CONTEXT.md — Koperasi LPJ (diperbarui: akhir Bagian 6B — semua bagian roadmap selesai)
 
 ## Status
-Bagian 1–4, 5A–5C, 6A selesai. Berikutnya: 6B (PDF LPJ). [catatan lama:] (migration 0008 `fn_tutup_buku`: SHU, pecahan, hutang SHU, snapshot, modal awal tahun berikutnya; aksi Bayar SHU; PDF LPJ).
+Seluruh bagian roadmap (1–6B) selesai. Tinggal pengujian di lingkungan nyata & penyempurnaan.
 Kode Bagian 1 belum dijalankan/di-typecheck di lingkungan penulis (tanpa akses npm) — jalankan `npm run typecheck` dulu.
 
 ## Cara menjalankan
@@ -149,3 +149,11 @@ Saldo akhir buku kas Rp135.223.381 vs kas neraca LPJ Rp166.511.713 (selisih Rp31
 - Efek tutup buku: `social_fund_entries` (alokasi_shu, sisa_honor_pengurus), `shu_payouts` (hutang SHU, tanggal_dibayar NULL), `closing_snapshots` + `closing_member_snapshots` (permanen), `fiscal_years` ditutup + tahun berikutnya dibuka (kas_awal = kas akhir), `member_opening_capital` sumber 'tutup_buku' (modal akhir anggota aktif).
 - UI: `/tutup-buku` (pemeriksaan, pratinjau, tombol tutup dengan konfirmasi ketik tahun, pembayaran SHU & honor), `/tutup-buku/[tahun]` (hasil dibekukan), `/pinjaman/pelunasan` (menu pelunasan langsung per anggota; memakai `PelunasanForm`). NAV: item "Pelunasan pinjaman"; `canAccess` memakai awalan terpanjang; sidebar menandai hanya item terpanjang.
 - Sisa: 6B = PDF LPJ (`@react-pdf/renderer`, route `/api/lpj/[tahun]/pdf`), memakai `closing_snapshots` + `closing_member_snapshots` + `settings.koperasi/pengurus`.
+
+
+---
+## Tambahan Bagian 6B (PDF LPJ)
+Tidak ada migration baru. **Jalankan `npm install`** (dependensi baru `@react-pdf/renderer`); `next.config.mjs` memakai `serverExternalPackages`.
+- `src/pdf/lpj-document.tsx`: dokumen A4 — sampul; laporan pengurus (organisasi, keanggotaan, permodalan, keuangan, usaha, penutup, tanda tangan); perubahan modal; rugi laba; neraca; penghitungan bagi hasil sesuai ART; dana sosial; Lampiran 1 (piutang pinjaman & bon), 2 (jasa per bulan, landscape), 3 (simpanan wajib per bulan, landscape), 4 (modal anggota + anggota keluar), 5 (bagi hasil per anggota). Data 100% dari `closing_snapshots` + `closing_member_snapshots` (laporan beku), nama koperasi & pengurus dari `snapshot.settings`.
+- `src/app/api/lpj/[tahun]/pdf/route.tsx`: GET; login wajib; Super Admin, Bendahara, Ketua boleh unduh; 404 bila tahun belum ditutup.
+- Halaman beku dipindah ke `/laporan/tutup-buku/[tahun]` (semua staf) dengan tombol "Unduh PDF LPJ"; `/laporan` memuat daftar tahun tertutup + tautan PDF; `/tutup-buku` juga menautkan PDF.
