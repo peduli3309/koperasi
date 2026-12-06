@@ -30,10 +30,11 @@ export const NAV: NavItem[] = [
   { href: "/simpanan",    label: "Simpanan",     group: "Transaksi",    roles: ALL_ROLES,       ready: true  },
   { href: "/bon",         label: "Bon",          group: "Transaksi",    roles: ALL_ROLES,       ready: true  },
   { href: "/pinjaman",    label: "Pinjaman",     group: "Transaksi",    roles: ALL_ROLES,       ready: true  },
+  { href: "/pinjaman/pelunasan", label: "Pelunasan pinjaman", group: "Transaksi", roles: ["bendahara"], ready: true },
   { href: "/operasional", label: "Operasional",  group: "Transaksi",    roles: ALL_ROLES,       ready: true  },
   { href: "/dana-sosial", label: "Dana sosial",  group: "Transaksi",    roles: ALL_ROLES,       ready: true  },
   { href: "/laporan",     label: "Laporan",      group: "Laporan",      roles: ALL_ROLES,       ready: true  },
-  { href: "/tutup-buku",  label: "Tutup buku",   group: "Laporan",      roles: ADMIN_BENDAHARA, ready: false },
+  { href: "/tutup-buku",  label: "Tutup buku",   group: "Laporan",      roles: ADMIN_BENDAHARA, ready: true  },
   { href: "/pengaturan",  label: "Pengaturan",   group: "Administrasi", roles: ADMIN_BENDAHARA, ready: true  },
   { href: "/pengguna",    label: "Pengguna",     group: "Administrasi", roles: ["super_admin"],  ready: true  },
 ];
@@ -49,7 +50,7 @@ export function isProtectedPath(pathname: string): boolean {
 }
 
 export function canAccess(role: Role, pathname: string): boolean {
-  const item = NAV.find((n) => matches(pathname, n.href));
+  const item = NAV.filter((n) => matches(pathname, n.href)).sort((a, b) => b.href.length - a.href.length)[0];
   return item ? item.roles.includes(role) : true;
 }
 

@@ -27,6 +27,7 @@ const QUICK: QuickAction[] = [
   { href: "/bon?baru=1", label: "Bon baru", hint: "catat pinjaman bon" },
   { href: "/bon", label: "Bayar bon", hint: "penuh atau cicil" },
   { href: "/potongan-gaji", label: "Potongan gaji", hint: "wajib + angsuran bulanan" },
+  { href: "/pinjaman/pelunasan", label: "Pelunasan pinjaman", hint: "anggota melunasi langsung" },
   { href: "/pinjaman/perbarui", label: "Perbarui pinjaman", hint: "tutup lama + baru" },
   { href: "/operasional#bank", label: "Catatan bank", hint: "bunga, admin, pajak" },
   { href: "/operasional", label: "Pengeluaran", hint: "biaya operasional" },

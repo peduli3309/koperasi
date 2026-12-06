@@ -66,7 +66,10 @@ export async function pelunasanPinjaman(fd: FormData): Promise<ActionResult> {
     p_nilai: manual !== "" || nilai === "" ? null : Number(nilai),
     p_pinalti_nominal: manual === "" ? null : Number(manual),
   });
-  return error ? fail(error.message) : done("Pelunasan dicatat. Pinalti masuk pos Bagi Hasil Pelunasan Pinjaman.", loan);
+  if (error) return fail(error.message);
+  revalidatePath("/pinjaman/pelunasan");
+  revalidatePath("/dashboard");
+  return done("Pelunasan dicatat. Pinalti masuk pos Bagi Hasil Pelunasan Pinjaman.", loan);
 }
 
 /** Perbarui/perbesar pinjaman: tutup pinjaman lama (+pinalti), lunasi bon aktif, buat pinjaman baru — atomik. */

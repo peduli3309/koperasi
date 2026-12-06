@@ -57,7 +57,7 @@ export default async function PinjamanPage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <PageHeader title="Pinjaman" description={`Tahun buku ${tahun}`} action={writer ? <Link href="/pinjaman/perbarui" className="btn-quiet">Perbarui pinjaman</Link> : undefined} />
+      <PageHeader title="Pinjaman" description={`Tahun buku ${tahun}`} action={writer ? <div className="flex gap-2"><Link href="/pinjaman/pelunasan" className="btn-quiet">Pelunasan</Link><Link href="/pinjaman/perbarui" className="btn-quiet">Perbarui pinjaman</Link></div> : undefined} />
       <dl className="mb-8 grid max-w-3xl grid-cols-3 gap-4 text-sm">
         <div><dt className="text-muted">Pinjaman berjalan</dt><dd className="font-display text-xl font-semibold">{running.length}</dd></div>
         <div><dt className="text-muted">Total piutang pinjaman</dt><dd className="font-display text-xl font-semibold tabular-nums">{formatRupiah(piutang)}</dd></div>

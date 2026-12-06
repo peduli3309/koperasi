@@ -137,6 +137,7 @@ export function QuickEntry({ data }: { data: QuickData }) {
           </ActionForm>
           <p className="mt-5 border-t border-line pt-3 text-sm text-muted">
             Untuk transaksi besar: <Link href="/potongan-gaji" onClick={() => ref.current?.close()} className="underline underline-offset-4">Potongan gaji</Link> ·{" "}
+            <Link href="/pinjaman/pelunasan" onClick={() => ref.current?.close()} className="underline underline-offset-4">Pelunasan pinjaman</Link> ·{" "}
             <Link href="/pinjaman/perbarui" onClick={() => ref.current?.close()} className="underline underline-offset-4">Perbarui pinjaman</Link> ·{" "}
             <Link href="/operasional#bank" onClick={() => ref.current?.close()} className="underline underline-offset-4">Catatan bank</Link>
           </p>

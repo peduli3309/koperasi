@@ -1,7 +1,7 @@
-# PROJECT_CONTEXT.md — Koperasi LPJ (diperbarui: akhir Bagian 5C)
+# PROJECT_CONTEXT.md — Koperasi LPJ (diperbarui: akhir Bagian 6A)
 
 ## Status
-Bagian 1–4, 5A, 5B, 5C selesai. Berikutnya: Bagian 6 (migration 0008 `fn_tutup_buku`: SHU, pecahan, hutang SHU, snapshot, modal awal tahun berikutnya; aksi Bayar SHU; PDF LPJ).
+Bagian 1–4, 5A–5C, 6A selesai. Berikutnya: 6B (PDF LPJ). [catatan lama:] (migration 0008 `fn_tutup_buku`: SHU, pecahan, hutang SHU, snapshot, modal awal tahun berikutnya; aksi Bayar SHU; PDF LPJ).
 Kode Bagian 1 belum dijalankan/di-typecheck di lingkungan penulis (tanpa akses npm) — jalankan `npm run typecheck` dulu.
 
 ## Cara menjalankan
@@ -139,3 +139,13 @@ Saldo akhir buku kas Rp135.223.381 vs kas neraca LPJ Rp166.511.713 (selisih Rp31
 - **Potongan gaji**: `rpc_preview_potongan` kini mengembalikan SEMUA anggota aktif + `wajib_status` (tagih/sudah/belum_bergabung) + `angsuran_status`; UI menampilkan alasan bila wajib tidak muncul.
 - **MoneyInput** (`components/money-input.tsx`): pemisah ribuan saat mengetik; kirim angka polos lewat input tersembunyi. Dipakai di semua isian nominal. `ActionForm` punya `onSuccess` dan me-reset anak lewat key.
 - **Catat cepat**: `components/quick-entry.tsx` (dialog; tombol "+ Catat" di kanan bawah untuk Bendahara) + `features/quick/actions.ts` (`quickEntry` meneruskan ke aksi existing: bon baru/bayar bon, simpanan wajib/pokok/sukarela/tambahan/pengambilan, angsuran, pinjaman baru, pengeluaran, pendapatan, santunan). Data dimuat di `(dashboard)/layout.tsx` hanya untuk Bendahara.
+
+
+---
+## Tambahan Bagian 6A (Tutup Buku + Pelunasan pinjaman)
+**Jalankan `supabase/migrations/0008_tutup_buku.sql`** (setelah 0007).
+- SQL: `fn_hitung_tutup_buku` (tabel sementara `tmp_tb`), `rpc_preview_tutup_buku`, `rpc_tutup_buku`, `rpc_bayar_shu`, `rpc_batalkan_bayar_shu`.
+- Algoritma (diuji cocok dengan LPJ 2024): SHU = pendapatan - pengeluaran; cadangan/pengurus/sosial = round(SHU x %), dana jasa = sisa; dana jasa 70% (modal anggota aktif) / 30% (partisipasi jasa = jasa angsuran + pinalti anggota aktif); jasa bon dibagi rata; hak dibulatkan ke bawah kelipatan Pengaturan, pecahan masuk modal; dana pengurus dibulatkan ke bawah, sisa honor -> dana sosial; selisih pembulatan antar-anggota (beberapa rupiah) dibebankan ke anggota berhak terbesar. Neraca setelah alokasi wajib seimbang, kalau tidak tutup buku ditolak.
+- Efek tutup buku: `social_fund_entries` (alokasi_shu, sisa_honor_pengurus), `shu_payouts` (hutang SHU, tanggal_dibayar NULL), `closing_snapshots` + `closing_member_snapshots` (permanen), `fiscal_years` ditutup + tahun berikutnya dibuka (kas_awal = kas akhir), `member_opening_capital` sumber 'tutup_buku' (modal akhir anggota aktif).
+- UI: `/tutup-buku` (pemeriksaan, pratinjau, tombol tutup dengan konfirmasi ketik tahun, pembayaran SHU & honor), `/tutup-buku/[tahun]` (hasil dibekukan), `/pinjaman/pelunasan` (menu pelunasan langsung per anggota; memakai `PelunasanForm`). NAV: item "Pelunasan pinjaman"; `canAccess` memakai awalan terpanjang; sidebar menandai hanya item terpanjang.
+- Sisa: 6B = PDF LPJ (`@react-pdf/renderer`, route `/api/lpj/[tahun]/pdf`), memakai `closing_snapshots` + `closing_member_snapshots` + `settings.koperasi/pengurus`.

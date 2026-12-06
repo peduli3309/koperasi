@@ -8,6 +8,7 @@ export type NavSection = { title: string; items: NavLinkItem[] };
 
 export function NavLinks({ sections }: { sections: NavSection[] }) {
   const pathname = usePathname();
+  const best = sections.flatMap((x) => x.items).filter((i) => pathname === i.href || pathname.startsWith(i.href + "/")).sort((a, b) => b.href.length - a.href.length)[0]?.href;
   return (
     <nav className="space-y-5">
       {sections.map((s) => (
@@ -15,7 +16,7 @@ export function NavLinks({ sections }: { sections: NavSection[] }) {
           <p className="mb-1 px-3 text-xs text-white/50">{s.title}</p>
           <ul>
             {s.items.map((i) => {
-              const active = pathname === i.href || pathname.startsWith(i.href + "/");
+              const active = i.href === best;
               if (!i.ready) {
                 return (
                   <li key={i.href} className="flex items-center justify-between px-3 py-1.5 text-sm text-white/35">
