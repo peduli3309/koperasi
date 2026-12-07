@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { getSessionProfile } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
@@ -5,6 +7,16 @@ import { LpjDocument } from "@/pdf/lpj-document";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+function loadOptionalLogo(): string | null {
+  for (const [file, mime] of [["logo-koperasi.png", "image/png"], ["logo-koperasi.jpg", "image/jpeg"], ["logo-koperasi.jpeg", "image/jpeg"]] as const) {
+    const full = path.join(process.cwd(), "public", file);
+    if (fs.existsSync(full)) {
+      return `data:${mime};base64,${fs.readFileSync(full).toString("base64")}`;
+    }
+  }
+  return null;
+}
 
 /** PDF LPJ tahun yang sudah ditutup buku. Boleh diunduh Super Admin, Bendahara, dan Ketua (RLS tetap berlaku). */
 export async function GET(_req: Request, { params }: { params: Promise<{ tahun: string }> }) {
@@ -29,7 +41,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ tahun: 
     }
     if (!snap.data) return new Response(`Tahun buku ${year} belum ditutup.`, { status: 404 });
 
-    const buffer = await renderToBuffer(<LpjDocument snap={snap.data} members={mem.data ?? []} />);
+    const logoDataUrl = loadOptionalLogo();
+    const buffer = await renderToBuffer(<LpjDocument snap={snap.data} members={mem.data ?? []} logoDataUrl={logoDataUrl} />);
     return new Response(new Uint8Array(buffer), {
       headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="LPJ_${year}.pdf"`, "Cache-Control": "no-store" },
     });

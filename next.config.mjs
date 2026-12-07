@@ -13,6 +13,7 @@ const nextConfig = {
     "/api/lpj/**": [
       "./node_modules/@react-pdf/**/*",
       "./node_modules/yoga-layout/**/*",
+      "./public/logo-koperasi.*",
     ],
   },
 };
