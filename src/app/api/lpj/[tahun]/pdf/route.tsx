@@ -1,9 +1,16 @@
 import fs from "node:fs";
 import path from "node:path";
+import { registerStdFonts } from "pdfkit";
+import Helvetica from "pdfkit/standard-fonts/Helvetica";
+import HelveticaBold from "pdfkit/standard-fonts/HelveticaBold";
+import HelveticaOblique from "pdfkit/standard-fonts/HelveticaOblique";
+import HelveticaBoldOblique from "pdfkit/standard-fonts/HelveticaBoldOblique";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { getSessionProfile } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { LpjDocument } from "@/pdf/lpj-document";
+
+registerStdFonts(Helvetica, HelveticaBold, HelveticaOblique, HelveticaBoldOblique);
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

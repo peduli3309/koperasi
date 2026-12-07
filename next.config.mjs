@@ -1,17 +1,18 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // react-pdf berjalan di Node (route handler PDF); jangan di-bundle oleh Next.
+  // react-pdf & pdfkit berjalan di Node (route handler PDF); jangan di-bundle oleh Next.
   serverExternalPackages: [
     "@react-pdf/renderer",
     "@react-pdf/layout",
-    "@react-pdf/pdfkit",
     "@react-pdf/reconciler",
+    "pdfkit",
     "yoga-layout",
   ],
-  // Pastikan aset WASM (yoga-layout) & font PDFKit ikut terbawa di serverless bundle Vercel.
+  // Pastikan font standar pdfkit, WASM yoga-layout, aset @react-pdf, dan logo ikut terbawa di serverless bundle Vercel.
   outputFileTracingIncludes: {
     "/api/lpj/**": [
       "./node_modules/@react-pdf/**/*",
+      "./node_modules/pdfkit/**/*",
       "./node_modules/yoga-layout/**/*",
       "./public/logo-koperasi.*",
     ],
