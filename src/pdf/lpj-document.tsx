@@ -37,13 +37,14 @@ function Tbl({ cols, head, rows, foot, fs = 8 }: { cols: Col[]; head?: string[];
     </View>
   );
 }
-const PageNo = () => <Text style={st.pageNo} fixed render={({ pageNumber, totalPages }) => `${pageNumber} / ${totalPages}`} />;
+const PageNo = () => <Text style={st.pageNo} fixed render={({ pageNumber, totalPages }: { pageNumber: number; totalPages: number }) => `${pageNumber} / ${totalPages}`} />;
 const R = (w: number): Col => ({ w, a: "right" });
 const L = (w: number): Col => ({ w });
 
 export function LpjDocument({ snap, members }: { snap: any; members: any[] }) {
   const tahun = snap.tahun, S = snap.settings ?? {}, K = S.koperasi ?? {};
-  const rl = snap.rugi_laba, sh = snap.shu, pm = snap.perubahan_modal, n = snap.neraca, ds: any[] = snap.dana_sosial ?? [], bons: any[] = snap.piutang_bon ?? [];
+  const rl = snap.rugi_laba ?? {}, pend = rl.pendapatan ?? {}, sh = snap.shu ?? {}, alok = sh.alokasi ?? {}, dj = sh.dana_jasa ?? {}, pg = sh.pengurus ?? {};
+  const pm = snap.perubahan_modal ?? {}, n = snap.neraca ?? {}, ds: any[] = snap.dana_sosial ?? [], bons: any[] = snap.piutang_bon ?? [];
   const aktif = members.filter((m) => !m.is_keluar), keluar = members.filter((m) => m.is_keluar);
   const nBaru = pm.anggota_baru?.length ?? 0, nKeluar = pm.anggota_keluar?.length ?? 0;
   const akhir = aktif.length, awal = akhir - nBaru + nKeluar;
@@ -72,11 +73,11 @@ export function LpjDocument({ snap, members }: { snap: any; members: any[] }) {
         <View style={st.cover}>
           <Text style={{ fontFamily: "Helvetica-Bold", fontSize: 13 }}>LAPORAN PERTANGGUNGJAWABAN</Text>
           <Text style={{ fontFamily: "Helvetica-Bold", fontSize: 13, marginBottom: 18 }}>PENGURUS</Text>
-          <Text style={{ fontFamily: "Helvetica-Bold", fontSize: 20, marginBottom: 6 }}>{K.nama}</Text>
-          {K.instansi && <Text style={{ fontSize: 12, marginBottom: 18 }}>{K.instansi}</Text>}
+          <Text style={{ fontFamily: "Helvetica-Bold", fontSize: 20, marginBottom: 6 }}>{K.nama ?? ""}</Text>
+          {Boolean(K.instansi) && <Text style={{ fontSize: 12, marginBottom: 18 }}>{K.instansi}</Text>}
           <Text style={{ fontFamily: "Helvetica-Bold", fontSize: 14, marginBottom: 26 }}>TUTUP BUKU TAHUN {tahun}</Text>
-          {K.badan_hukum && <Text style={st.muted}>Badan Hukum No. {K.badan_hukum}</Text>}
-          {K.alamat && <Text style={st.muted}>{K.alamat}{K.telepon ? ` · Telp. ${K.telepon}` : ""}</Text>}
+          {Boolean(K.badan_hukum) && <Text style={st.muted}>Badan Hukum No. {K.badan_hukum}</Text>}
+          {Boolean(K.alamat) && <Text style={st.muted}>{K.alamat}{K.telepon ? ` · Telp. ${K.telepon}` : ""}</Text>}
         </View>
       </Page>
 
@@ -130,10 +131,10 @@ export function LpjDocument({ snap, members }: { snap: any; members: any[] }) {
         <Text style={st.h2}>Laporan Rugi Laba (1 Januari s.d. 31 Desember {tahun})</Text>
         <Tbl cols={[L(75), R(25)]} rows={[
           ["Pendapatan:", ""],
-          ["   Bagi hasil pinjaman", rp(rl.pendapatan.bagi_hasil_pinjaman)],
-          ["   Bagi hasil pelunasan pinjaman", rp(rl.pendapatan.bagi_hasil_pelunasan)],
-          ["   Bagi hasil rekening bank", rp(rl.pendapatan.bagi_hasil_bank)],
-          ...(Number(rl.pendapatan.pendapatan_lain) > 0 ? [["   Pendapatan lain", rp(rl.pendapatan.pendapatan_lain)] as (string | number)[]] : []),
+          ["   Bagi hasil pinjaman", rp(pend.bagi_hasil_pinjaman)],
+          ["   Bagi hasil pelunasan pinjaman", rp(pend.bagi_hasil_pelunasan)],
+          ["   Bagi hasil rekening bank", rp(pend.bagi_hasil_bank)],
+          ...(Number(pend.pendapatan_lain) > 0 ? [["   Pendapatan lain", rp(pend.pendapatan_lain)] as (string | number)[]] : []),
           ["Jumlah pendapatan", rp(rl.total_pendapatan)],
           ["Pengeluaran:", ""],
           ...(rl.pengeluaran ?? []).map((p: any) => [`   ${p.kategori}`, rp(p.total)] as (string | number)[]),
@@ -162,15 +163,15 @@ export function LpjDocument({ snap, members }: { snap: any; members: any[] }) {
         <Text style={st.h2}>Penghitungan Bagi Hasil sesuai ART (per 31 Desember {tahun})</Text>
         <Tbl cols={[L(75), R(25)]} rows={[
           ["Bagi hasil (SHU)", rp(sh.shu_bersih)],
-          [`Dana cadangan (disertakan untuk modal) ${pct(S.shu_pct_cadangan)}`, rp(sh.alokasi.cadangan)],
-          [`Dana pengurus ${pct(S.shu_pct_pengurus)}`, rp(sh.alokasi.pengurus)],
-          [`Dana jasa anggota ${pct(S.shu_pct_jasa_anggota)}`, rp(sh.alokasi.jasa_anggota)],
-          [`Dana sosial ${pct(S.shu_pct_sosial)}`, rp(sh.alokasi.sosial)],
-          [`Jasa anggota atas dasar simpanan pokok dan wajib ${pct(S.jasa_pct_modal)}`, rp(sh.dana_jasa.modal)],
-          [`Jasa anggota atas dasar partisipasi usaha (jasa) ${pct(S.jasa_pct_partisipasi)}`, rp(sh.dana_jasa.partisipasi)],
-          ["Jasa bon (dibagi rata)", rp(sh.dana_jasa.bon)],
-          ["Dana pengurus dibayarkan", rp(sh.pengurus.dibayar)],
-          ["Sisa honor pengurus (masuk dana sosial)", rp(sh.pengurus.sisa_honor)],
+          [`Dana cadangan (disertakan untuk modal) ${pct(S.shu_pct_cadangan)}`, rp(alok.cadangan)],
+          [`Dana pengurus ${pct(S.shu_pct_pengurus)}`, rp(alok.pengurus)],
+          [`Dana jasa anggota ${pct(S.shu_pct_jasa_anggota)}`, rp(alok.jasa_anggota)],
+          [`Dana sosial ${pct(S.shu_pct_sosial)}`, rp(alok.sosial)],
+          [`Jasa anggota atas dasar simpanan pokok dan wajib ${pct(S.jasa_pct_modal)}`, rp(dj.modal)],
+          [`Jasa anggota atas dasar partisipasi usaha (jasa) ${pct(S.jasa_pct_partisipasi)}`, rp(dj.partisipasi)],
+          ["Jasa bon (dibagi rata)", rp(dj.bon)],
+          ["Dana pengurus dibayarkan", rp(pg.dibayar)],
+          ["Sisa honor pengurus (masuk dana sosial)", rp(pg.sisa_honor)],
           [`Dibagikan tunai kepada anggota (kelipatan Rp${rp(sh.pembulatan_kelipatan)})`, rp(sh.total_diterima)],
           ["Pecahan disertakan ke modal anggota", rp(sh.total_pecahan)],
         ]} fs={9} />
@@ -202,12 +203,12 @@ export function LpjDocument({ snap, members }: { snap: any; members: any[] }) {
         <Text style={st.h2}>Lampiran 2 · Jasa dari anggota tahun {tahun}</Text>
         {(() => {
           const cols = [L(3), L(16), ...BULAN.map(() => R(5.1)), R(7), R(5), R(8.8)];
-          const line = (m: any, i: number) => { const j = m.jasa_bulanan; const b = (j.bulanan ?? []) as number[];
-            const tot = b.reduce((a, v) => a + Number(v), 0) + Number(j.pelunasan) + Number(j.bon);
+          const line = (m: any, i: number) => { const j = m.jasa_bulanan ?? {}; const b = (j.bulanan ?? []) as number[];
+            const tot = b.reduce((a, v) => a + Number(v), 0) + Number(j.pelunasan ?? 0) + Number(j.bon ?? 0);
             return [i + 1, m.nama, ...b.map((v) => (Number(v) ? rp(v) : "0")), Number(j.pelunasan) ? rp(j.pelunasan) : "0", Number(j.bon) ? rp(j.bon) : "0", rp(tot)] as (string | number)[]; };
           const all = [...aktif, ...keluar];
-          const colSum = (k: number) => all.reduce((a, m) => a + Number((m.jasa_bulanan.bulanan ?? [])[k] ?? 0), 0);
-          const sumP = all.reduce((a, m) => a + Number(m.jasa_bulanan.pelunasan), 0), sumB = all.reduce((a, m) => a + Number(m.jasa_bulanan.bon), 0);
+          const colSum = (k: number) => all.reduce((a, m) => a + Number((m.jasa_bulanan?.bulanan ?? [])[k] ?? 0), 0);
+          const sumP = all.reduce((a, m) => a + Number(m.jasa_bulanan?.pelunasan ?? 0), 0), sumB = all.reduce((a, m) => a + Number(m.jasa_bulanan?.bon ?? 0), 0);
           const grand = Array.from({ length: 12 }, (_, k) => colSum(k)).reduce((a, v) => a + v, 0) + sumP + sumB;
           return <Tbl cols={cols} fs={6.5} head={["No", "Nama", ...BULAN, "Pelunasan", "Bon", "Jumlah"]}
             rows={[...aktif.map(line), ...keluar.map((m, i) => line(m, aktif.length + i))]}
@@ -223,10 +224,10 @@ export function LpjDocument({ snap, members }: { snap: any; members: any[] }) {
         {(() => {
           const cols = [L(3), L(20), ...BULAN.map(() => R(5.8)), R(7.4)];
           const all = [...aktif, ...keluar];
-          const line = (m: any, i: number) => [i + 1, m.nama, ...((m.wajib_bulanan.bulanan ?? []) as number[]).map((v) => (Number(v) ? rp(v) : "0")), rp(m.wajib_bulanan.total)] as (string | number)[];
-          const colSum = (k: number) => all.reduce((a, m) => a + Number((m.wajib_bulanan.bulanan ?? [])[k] ?? 0), 0);
+          const line = (m: any, i: number) => [i + 1, m.nama, ...((m.wajib_bulanan?.bulanan ?? []) as number[]).map((v) => (Number(v) ? rp(v) : "0")), rp(m.wajib_bulanan?.total)] as (string | number)[];
+          const colSum = (k: number) => all.reduce((a, m) => a + Number((m.wajib_bulanan?.bulanan ?? [])[k] ?? 0), 0);
           return <Tbl cols={cols} fs={6.5} head={["No", "Nama", ...BULAN, "Total"]} rows={[...aktif.map(line), ...keluar.map((m, i) => line(m, aktif.length + i))]}
-            foot={["", "Jumlah", ...Array.from({ length: 12 }, (_, k) => rp(colSum(k))), rp(all.reduce((a, m) => a + Number(m.wajib_bulanan.total), 0))]} />;
+            foot={["", "Jumlah", ...Array.from({ length: 12 }, (_, k) => rp(colSum(k))), rp(all.reduce((a, m) => a + Number(m.wajib_bulanan?.total ?? 0), 0))]} />;
         })()}
         <PageNo />
       </Page>
@@ -237,19 +238,19 @@ export function LpjDocument({ snap, members }: { snap: any; members: any[] }) {
         {(() => {
           const cols = [L(3), L(19), R(10.5), R(8), R(9), R(8.5), R(10.5), R(10), R(7), R(14.5)];
           const hd = ["No", "Nama", "Modal awal", "Simp. wajib", "Pokok / sukarela / tambahan", "Pengambilan", "Jumlah modal", "SHU disertakan", "Pecahan", "Modal akhir"];
-          const line = (m: any, i: number) => { const d = m.modal; return [i + 1, m.nama, rp(d.modal_awal), rp(d.simpanan_wajib),
+          const line = (m: any, i: number) => { const d = m.modal ?? {}; return [i + 1, m.nama, rp(d.modal_awal), rp(d.simpanan_wajib),
             rp(Number(d.simpanan_pokok) + Number(d.simpanan_sukarela) + Number(d.tambahan_modal)), rp(d.pengambilan_modal),
             rp(d.modal_sebelum_shu), rp(d.shu_disertakan), rp(d.pecahan), rp(m.modal_akhir)] as (string | number)[]; };
           const sum = (k: string, f: (m: any) => number) => rp(aktif.reduce((a, m) => a + f(m), 0));
           return (<>
             <Tbl cols={cols} fs={6.8} head={hd} rows={aktif.map(line)}
-              foot={["", "Jumlah", sum("a", (m) => Number(m.modal.modal_awal)), sum("b", (m) => Number(m.modal.simpanan_wajib)),
-                sum("c", (m) => Number(m.modal.simpanan_pokok) + Number(m.modal.simpanan_sukarela) + Number(m.modal.tambahan_modal)), sum("d", (m) => Number(m.modal.pengambilan_modal)),
-                sum("e", (m) => Number(m.modal.modal_sebelum_shu)), sum("f", (m) => Number(m.modal.shu_disertakan)), sum("g", (m) => Number(m.modal.pecahan)), sum("h", (m) => Number(m.modal_akhir))]} />
+              foot={["", "Jumlah", sum("a", (m) => Number(m.modal?.modal_awal)), sum("b", (m) => Number(m.modal?.simpanan_wajib)),
+                sum("c", (m) => Number(m.modal?.simpanan_pokok) + Number(m.modal?.simpanan_sukarela) + Number(m.modal?.tambahan_modal)), sum("d", (m) => Number(m.modal?.pengambilan_modal)),
+                sum("e", (m) => Number(m.modal?.modal_sebelum_shu)), sum("f", (m) => Number(m.modal?.shu_disertakan)), sum("g", (m) => Number(m.modal?.pecahan)), sum("h", (m) => Number(m.modal_akhir))]} />
             {keluar.length > 0 && (<>
               <Text style={st.h3}>Anggota keluar tahun {tahun}</Text>
               <Tbl cols={[L(3), L(30), R(17), R(15), R(15), R(20)]} fs={7} head={["No", "Nama", "Modal awal", "Simpanan wajib", "Pokok/sukarela/tambahan", "Modal dikembalikan"]}
-                rows={keluar.map((m, i) => [i + 1, m.nama, rp(m.modal.modal_awal), rp(m.modal.simpanan_wajib), rp(Number(m.modal.simpanan_pokok) + Number(m.modal.simpanan_sukarela) + Number(m.modal.tambahan_modal)), rp(m.modal.modal_dikembalikan)])} />
+                rows={keluar.map((m, i) => [i + 1, m.nama, rp(m.modal?.modal_awal), rp(m.modal?.simpanan_wajib), rp(Number(m.modal?.simpanan_pokok) + Number(m.modal?.simpanan_sukarela) + Number(m.modal?.tambahan_modal)), rp(m.modal?.modal_dikembalikan)])} />
             </>)}
           </>);
         })()}
@@ -261,8 +262,8 @@ export function LpjDocument({ snap, members }: { snap: any; members: any[] }) {
         <Text style={st.h2}>Lampiran 5 · Bagi hasil yang dibagikan kepada anggota tahun {tahun}</Text>
         <Tbl cols={[L(5), L(27), R(12.5), R(12.5), R(8), R(12), R(10), R(13)]} fs={7.5}
           head={["No", "Nama", "Atas modal", "Atas jasa pinjaman", "Jasa bon", "Jumlah hak", "Pecahan", "Diterima tunai"]}
-          rows={aktif.map((m, i) => [i + 1, m.nama, rp(m.shu.bagi_hasil_modal), rp(m.shu.bagi_hasil_jasa), rp(m.shu.bagi_hasil_bon), rp(m.shu.hak_total), rp(m.shu.pecahan), rp(m.shu.diterima)])}
-          foot={["", "Jumlah", ...(["bagi_hasil_modal", "bagi_hasil_jasa", "bagi_hasil_bon", "hak_total", "pecahan", "diterima"] as const).map((k) => rp(aktif.reduce((a, m) => a + Number(m.shu[k]), 0)))]} />
+          rows={aktif.map((m, i) => [i + 1, m.nama, rp(m.shu?.bagi_hasil_modal), rp(m.shu?.bagi_hasil_jasa), rp(m.shu?.bagi_hasil_bon), rp(m.shu?.hak_total), rp(m.shu?.pecahan), rp(m.shu?.diterima)])}
+          foot={["", "Jumlah", ...(["bagi_hasil_modal", "bagi_hasil_jasa", "bagi_hasil_bon", "hak_total", "pecahan", "diterima"] as const).map((k) => rp(aktif.reduce((a, m) => a + Number(m.shu?.[k] ?? 0), 0)))]} />
         <Text style={{ ...st.muted, marginTop: 4 }}>Hak dibulatkan ke bawah kelipatan Rp{rp(sh.pembulatan_kelipatan)}; pecahan ditambahkan ke modal anggota.</Text>
         <PageNo />
       </Page>

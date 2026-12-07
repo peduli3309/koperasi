@@ -3,13 +3,22 @@
 import { useActionState, useRef } from "react";
 import { createUser, type ActionResult } from "./actions";
 import { ALL_ROLES, ROLE_LABEL } from "@/lib/auth/roles";
+import { useResultModal } from "@/components/result-modal";
 
 export function CreateUserForm() {
   const ref = useRef<HTMLFormElement>(null);
-  const [state, action, pending] = useActionState<ActionResult | null, FormData>(async (prev, fd) => {
-    const r = await createUser(prev, fd);
-    if (r.ok) ref.current?.reset();
-    return r;
+  const modal = useResultModal();
+  const [, action, pending] = useActionState<ActionResult | null, FormData>(async (prev, fd) => {
+    try {
+      const r = await createUser(prev, fd);
+      modal?.showResult(r);
+      if (r.ok) ref.current?.reset();
+      return r;
+    } catch (err) {
+      const r: ActionResult = { ok: false, message: err instanceof Error ? err.message : "Terjadi kesalahan saat membuat akun." };
+      modal?.showResult(r);
+      return r;
+    }
   }, null);
 
   return (
@@ -33,9 +42,8 @@ export function CreateUserForm() {
         <label htmlFor="password" className="label">Kata sandi awal</label>
         <input id="password" name="password" type="password" minLength={8} required autoComplete="new-password" className="input" />
       </div>
-      <div className="flex items-center gap-4 sm:col-span-2">
+      <div className="sm:col-span-2">
         <button disabled={pending} className="btn-primary">{pending ? "Membuat…" : "Buat akun"}</button>
-        {state && <p role="status" className={`text-sm ${state.ok ? "text-ok" : "text-danger"}`}>{state.message}</p>}
       </div>
     </form>
   );

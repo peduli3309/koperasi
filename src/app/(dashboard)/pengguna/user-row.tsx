@@ -3,20 +3,25 @@
 import { useState, useTransition } from "react";
 import { resetPassword, updateUser, type ActionResult } from "./actions";
 import { ALL_ROLES, ROLE_LABEL, type Role } from "@/lib/auth/roles";
+import { useResultModal } from "@/components/result-modal";
 
 export type UserRowData = { id: string; email: string; nama: string; role: Role; is_active: boolean; isSelf: boolean };
 
 export function UserRow({ user }: { user: UserRowData }) {
   const [pending, start] = useTransition();
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [showReset, setShowReset] = useState(false);
   const [pw, setPw] = useState("");
+  const modal = useResultModal();
 
   const run = (fn: () => Promise<ActionResult>) =>
     start(async () => {
-      const r = await fn();
-      setMsg({ ok: r.ok, text: r.message });
-      if (r.ok) { setShowReset(false); setPw(""); }
+      try {
+        const r = await fn();
+        modal?.showResult(r);
+        if (r.ok) { setShowReset(false); setPw(""); }
+      } catch (err) {
+        modal?.showResult({ ok: false, message: err instanceof Error ? err.message : "Terjadi kesalahan saat memproses permintaan." });
+      }
     });
 
   return (
@@ -53,7 +58,6 @@ export function UserRow({ user }: { user: UserRowData }) {
             <button disabled={pending || pw.length < 8} onClick={() => run(() => resetPassword(user.id, pw))} className="btn-primary">Simpan</button>
           </div>
         )}
-        {msg && <p role="status" className={`mt-2 text-sm ${msg.ok ? "text-ok" : "text-danger"}`}>{msg.text}</p>}
       </td>
     </tr>
   );

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { processMemberExit } from "@/features/simpanan/actions";
-import type { ActionResult } from "@/lib/action-result";
+import { useResultModal } from "@/components/result-modal";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 
 export type ExitMemberOption = {
@@ -37,8 +37,8 @@ export function MemberExitSection({ members, capitals, defaultDate }: Props) {
   const [tanggal, setTanggal] = useState(defaultDate);
   const [catatan, setCatatan] = useState("");
   const [open, setOpen] = useState(false);
-  const [result, setResult] = useState<ActionResult | null>(null);
   const [pending, startTransition] = useTransition();
+  const modal = useResultModal();
 
   const tahunKeluar = tanggal ? Number(tanggal.slice(0, 4)) : NaN;
   const selectedMember = members.find((m) => m.id === memberId) ?? null;
@@ -58,13 +58,12 @@ export function MemberExitSection({ members, capitals, defaultDate }: Props) {
 
   const handleOpenModal = (e: React.FormEvent) => {
     e.preventDefault();
-    setResult(null);
     if (!memberId) {
-      setResult({ ok: false, message: "Pilih anggota terlebih dahulu." });
+      modal?.showResult({ ok: false, message: "Pilih anggota terlebih dahulu." });
       return;
     }
     if (!tanggal) {
-      setResult({ ok: false, message: "Pilih tanggal keluar terlebih dahulu." });
+      modal?.showResult({ ok: false, message: "Pilih tanggal keluar terlebih dahulu." });
       return;
     }
     setOpen(true);
@@ -77,12 +76,16 @@ export function MemberExitSection({ members, capitals, defaultDate }: Props) {
     fd.set("catatan", catatan);
 
     startTransition(async () => {
-      const res = await processMemberExit(fd);
-      setResult(res);
-      if (res.ok) {
-        setOpen(false);
-        setMemberId("");
-        setCatatan("");
+      try {
+        const res = await processMemberExit(fd);
+        if (res.ok) {
+          setOpen(false);
+          setMemberId("");
+          setCatatan("");
+        }
+        modal?.showResult(res);
+      } catch (err) {
+        modal?.showResult({ ok: false, message: err instanceof Error ? err.message : "Terjadi kesalahan saat memproses anggota keluar." });
       }
     });
   };
@@ -145,15 +148,10 @@ export function MemberExitSection({ members, capitals, defaultDate }: Props) {
           </div>
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center gap-3">
+        <div className="mt-3">
           <button type="submit" disabled={pending} className="btn-quiet text-danger">
             {pending ? "Memproses…" : "Proses anggota keluar"}
           </button>
-          {result && (
-            <p role="status" className={`text-sm ${result.ok ? "text-ok" : "text-danger"}`}>
-              {result.message}
-            </p>
-          )}
         </div>
       </form>
 
