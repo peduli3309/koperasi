@@ -6,6 +6,7 @@ import { formatRupiah, formatTanggal, todayJakarta } from "@/lib/format";
 import { PageHeader } from "@/components/page-header";
 import { ActionForm } from "@/components/action-form";
 import { tutupBuku, batalkanBayarShu } from "@/features/tutup-buku/actions";
+import { RincianRow } from "@/app/(dashboard)/tutup-buku/rincian-modal";
 import { BayarShuForm, type PayRow } from "./bayar-shu-form";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -57,19 +58,22 @@ export default async function TutupBukuPage() {
       ) : calc && (
         <>
           <section className="mb-10">
-            <H2 note="Pratinjau menghitung ulang setiap kali halaman dibuka dan belum menyimpan apa pun.">Pratinjau tahun {fy.tahun}</H2>
+            <H2 note="Pratinjau menghitung ulang setiap kali halaman dibuka dan belum menyimpan apa pun. Klik baris rincian untuk melihat daftar transaksi.">Pratinjau tahun {fy.tahun}</H2>
             <div className="grid gap-8 md:grid-cols-2">
               <table className="w-full text-sm"><caption className="mb-1 text-left font-medium">Laporan rugi laba</caption><tbody>
-                <KV k="Bagi hasil pinjaman" v={calc.pendapatan.bagi_hasil_pinjaman} /><KV k="Bagi hasil pelunasan pinjaman" v={calc.pendapatan.bagi_hasil_pelunasan} />
-                <KV k="Bagi hasil rekening bank" v={calc.pendapatan.bagi_hasil_bank} /><KV k="Pendapatan lain" v={calc.pendapatan.pendapatan_lain} />
-                <KV k="Jumlah pendapatan" v={calc.total_pendapatan} /><KV k="Jumlah pengeluaran" v={calc.total_pengeluaran} />
+                <RincianRow tahun={fy.tahun} rincianKey="bagi_hasil_pinjaman" label="Bagi hasil pinjaman" value={calc.pendapatan.bagi_hasil_pinjaman} />
+                <RincianRow tahun={fy.tahun} rincianKey="bagi_hasil_pelunasan" label="Bagi hasil pelunasan pinjaman" value={calc.pendapatan.bagi_hasil_pelunasan} />
+                <RincianRow tahun={fy.tahun} rincianKey="bagi_hasil_bank" label="Bagi hasil rekening bank" value={calc.pendapatan.bagi_hasil_bank} />
+                <RincianRow tahun={fy.tahun} rincianKey="pendapatan_lain" label="Pendapatan lain" value={calc.pendapatan.pendapatan_lain} />
+                <KV k="Jumlah pendapatan" v={calc.total_pendapatan} />
+                <RincianRow tahun={fy.tahun} rincianKey="pengeluaran" label="Jumlah pengeluaran" value={calc.total_pengeluaran} />
                 <KV k="SHU / laba bersih" v={calc.shu_bersih} strong />
               </tbody></table>
               <table className="w-full text-sm"><caption className="mb-1 text-left font-medium">Pembagian SHU</caption><tbody>
                 <KV k="Dana cadangan (disertakan modal)" v={calc.alokasi.cadangan} /><KV k="Dana pengurus" v={calc.alokasi.pengurus} />
                 <KV k="Dana jasa anggota" v={calc.alokasi.jasa_anggota} /><KV k="Dana sosial" v={calc.alokasi.sosial} />
                 <KV k="— jasa anggota: berdasarkan modal" v={calc.dana_jasa.modal} /><KV k="— jasa anggota: berdasarkan jasa pinjaman" v={calc.dana_jasa.partisipasi} />
-                <KV k="Jasa bon dibagi rata (di luar SHU)" v={calc.dana_jasa.bon} />
+                <RincianRow tahun={fy.tahun} rincianKey="jasa_bon" label="Jasa bon dibagi rata (di luar SHU)" value={calc.dana_jasa.bon} />
                 <KV k="Honor pengurus dibayar (dibulatkan)" v={calc.pengurus.dibayar} />
                 <KV k="Sisa honor → dana sosial" v={calc.pengurus.sisa_honor} />
               </tbody></table>
@@ -95,22 +99,27 @@ export default async function TutupBukuPage() {
             </div>
           </section>
 
-          <section className="mb-10">
-            <H2 note="Setelah tutup buku, Aktiva harus sama dengan Pasiva. Bila tidak, tutup buku ditolak.">Neraca setelah tutup buku</H2>
-            <div className="grid gap-8 md:grid-cols-2">
-              <table className="w-full text-sm"><caption className="mb-1 text-left font-medium">Aktiva</caption><tbody>
-                <KV k="Kas dan bank" v={calc.neraca.kas} /><KV k="Piutang bon" v={calc.neraca.piutang_bon} /><KV k="Piutang pinjaman (sisa pokok)" v={calc.neraca.piutang_pinjaman} /><KV k="Jumlah aktiva" v={calc.neraca.total_aktiva} strong />
-              </tbody></table>
-              <table className="w-full text-sm"><caption className="mb-1 text-left font-medium">Pasiva</caption><tbody>
-                <KV k="Modal anggota (setelah SHU disertakan)" v={calc.neraca.modal_anggota} /><KV k="Dana sosial" v={calc.neraca.dana_sosial} /><KV k="Hutang SHU & honor belum dibayar" v={calc.neraca.hutang_shu} />
-                {Number(calc.neraca.selisih_saldo_awal) !== 0 && <KV k="Selisih saldo awal" v={calc.neraca.selisih_saldo_awal} />}
-                <KV k="Jumlah pasiva" v={calc.neraca.total_pasiva} strong />
-              </tbody></table>
-            </div>
-            <p role="status" className={`mt-4 border-l-4 px-4 py-2 text-sm ${calc.seimbang ? "border-ok text-ok" : "border-danger text-danger"}`}>
-              {calc.seimbang ? "Seimbang: tutup buku dapat dilakukan." : `Tidak seimbang (selisih ${Rp(calc.selisih)}). Periksa Rekonsiliasi kas, saldo awal, dan transaksi tahun ini sebelum menutup buku.`}
-            </p>
-          </section>
+<section className="mb-10">
+  <H2 note="Setelah tutup buku, Aktiva harus sama dengan Pasiva. Bila tidak, tutup buku ditolak.">Neraca setelah tutup buku</H2>
+  <div className="grid gap-8 md:grid-cols-2">
+    <table className="w-full text-sm"><caption className="mb-1 text-left font-medium">Aktiva</caption><tbody>
+      <KV k="Kas dan bank" v={calc.neraca.kas} />
+      <RincianRow tahun={fy.tahun} rincianKey="piutang_bon" label="Piutang bon" value={calc.neraca.piutang_bon} />
+      <RincianRow tahun={fy.tahun} rincianKey="piutang_pinjaman" label="Piutang pinjaman (sisa pokok)" value={calc.neraca.piutang_pinjaman} />
+      <KV k="Jumlah aktiva" v={calc.neraca.total_aktiva} strong />
+    </tbody></table>
+    <table className="w-full text-sm"><caption className="mb-1 text-left font-medium">Pasiva</caption><tbody>
+      <RincianRow tahun={fy.tahun} rincianKey="modal_anggota" label="Modal anggota (setelah SHU disertakan)" value={calc.neraca.modal_anggota} />
+      <RincianRow tahun={fy.tahun} rincianKey="dana_sosial" label="Dana sosial" value={calc.neraca.dana_sosial} />
+      <RincianRow tahun={fy.tahun} rincianKey="hutang_shu" label="Hutang SHU & honor belum dibayar" value={calc.neraca.hutang_shu} />
+      {Number(calc.neraca.selisih_saldo_awal) !== 0 && <KV k="Selisih saldo awal" v={calc.neraca.selisih_saldo_awal} />}
+      <KV k="Jumlah pasiva" v={calc.neraca.total_pasiva} strong />
+    </tbody></table>
+  </div>
+  <p role="status" className={`mt-4 border-l-4 px-4 py-2 text-sm ${calc.seimbang ? "border-ok text-ok" : "border-danger text-danger"}`}>
+    {calc.seimbang ? "Seimbang: tutup buku dapat dilakukan." : `Tidak seimbang (selisih ${Rp(calc.selisih)}). Periksa Rekonsiliasi kas, saldo awal, dan transaksi tahun ini sebelum menutup buku.`}
+  </p>
+</section>
 
           <section className="mb-12 max-w-2xl">
             <H2>Sebelum menutup buku</H2>
