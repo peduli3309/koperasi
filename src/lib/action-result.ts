@@ -1,23 +1,22 @@
-// Helper umum untuk server action (bukan file "use server").
-export type ActionResult = { ok: boolean; message: string };
-export const ok = (message: string): ActionResult => ({ ok: true, message });
-export const fail = (message: string): ActionResult => ({ ok: false, message });
+export type ActionResult<T = unknown> =
+  | { ok: true; message: string; data?: T }
+  | { ok: false; message: string };
 
-export function dbFail(e: { code?: string; message: string }): ActionResult {
-  if (e.code === "23505") return fail("Data duplikat: sudah pernah dicatat.");
-  if (e.code === "42501") return fail("Anda tidak memiliki izin untuk tindakan ini.");
-  return fail(e.message);
+export const ok = <T = unknown>(message: string, data?: T): ActionResult<T> =>
+  data !== undefined ? { ok: true, message, data } : { ok: true, message };
+
+export const fail = (message: string): ActionResult<never> => ({ ok: false, message });
+
+export function dbFail(err: { message?: string; code?: string }): ActionResult<never> {
+  return { ok: false, message: err.message || "Terjadi kesalahan pada database." };
 }
 
-export const str = (v: FormDataEntryValue | null) => String(v ?? "").trim();
-/** Angka bulat dari input form; NaN jika kosong/tidak valid. */
-export const int = (v: FormDataEntryValue | null) => {
-  const s = str(v);
-  return s === "" ? NaN : Math.round(Number(s));
+export const str = (v: FormDataEntryValue | null): string =>
+  typeof v === "string" ? v.trim() : "";
+
+export const int = (v: FormDataEntryValue | null): number => {
+  const n = Number(str(v));
+  return Number.isFinite(n) ? Math.round(n) : NaN;
 };
-export const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
-/** Angka (boleh desimal) dari input form; NaN jika kosong/tidak valid. */
-export const num = (v: FormDataEntryValue | null) => {
-  const s = str(v);
-  return s === "" ? NaN : Number(s);
-};
+
+export const isDate = (v: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(v);

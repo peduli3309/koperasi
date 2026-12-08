@@ -23,7 +23,10 @@ export async function createLoan(fd: FormData): Promise<ActionResult> {
   const { data: id, error } = await supabase.rpc("rpc_create_loan", { p_member: member, p_pokok: pokok, p_tenor: tenor, p_tanggal: tanggal, p_catatan: null });
   if (error) return fail(error.message);
   const { data: l } = await supabase.from("v_loans").select("angsuran_pokok,jasa_bulanan").eq("id", id).maybeSingle();
-  return done(l ? `Pinjaman dicatat: ${formatRupiah(l.angsuran_pokok)} pokok + ${formatRupiah(l.jasa_bulanan)} jasa per bulan selama ${tenor} bulan.` : "Pinjaman dicatat.");
+  return done(
+    l ? `Pinjaman dicatat: ${formatRupiah(l.angsuran_pokok)} pokok + ${formatRupiah(l.jasa_bulanan)} jasa per bulan selama ${tenor} bulan.` : "Pinjaman dicatat.",
+    id ? String(id) : undefined
+  );
 }
 
 /** Angsuran bulanan massal. Nominal dihitung server dari data pinjaman (angsuran terakhir = sisa pokok). */
